@@ -7,6 +7,8 @@
   <link rel="icon" href="assets/pergamino-open.jpg">
   <link rel="stylesheet" href="style.css">
   <script defer src="schedule.js"></script>
+  <script defer src="assets/poster-art.js"></script>
+  <script defer src="poster.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -49,5 +51,13 @@
       <div id="courts"></div>
     </div>
   </main>
+  <dialog id="preview">
+    <div class="preview-actions">
+      <a id="save-preview" class="save"></a>
+      <button type="button" id="close-preview">×</button>
+    </div>
+    <img id="full-card" alt="">
+    <p id="save-help"></p>
+  </dialog>
 </body>
 </html>

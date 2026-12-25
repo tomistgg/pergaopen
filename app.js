@@ -5,6 +5,9 @@
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
     court: 'Cancha', center: 'Cancha central', unassigned: 'Cancha por confirmar',
     previous: 'Cancha anterior', next: 'Cancha siguiente',
+    save: 'Guardar imagen', close: 'Cerrar', loading: 'Preparando imagen…',
+    help: 'En el teléfono, elegí Guardar imagen o mantené presionada la foto.',
+    error: 'No se pudo generar la imagen. Volvé a cargar la página.',
     events: {
       WS: 'Singles femenino', MS: 'Singles masculino',
       WD: 'Dobles femenino', MD: 'Dobles masculino',
@@ -15,7 +18,7 @@
       start: '', before: 'No antes de', rest: 'Tras descanso, no antes de',
       next: 'A continuación', restTba: 'Tras descanso, hora por confirmar',
     },
-    status: { RET: 'Retiro', WO: 'Walkover' },
+
   },
   en: {
     title: 'Order of play', dates: 'Day of play', venues: 'Tournament',
@@ -23,6 +26,9 @@
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
     court: 'Court', center: 'Centre Court', unassigned: 'Court to be confirmed',
     previous: 'Previous court', next: 'Next court',
+    save: 'Save image', close: 'Close', loading: 'Preparing image…',
+    help: 'On your phone, choose Save Image or press and hold the photo.',
+    error: 'The image could not be generated. Reload the page.',
     events: {
       WS: 'Women’s singles', MS: 'Men’s singles',
       WD: 'Women’s doubles', MD: 'Men’s doubles',
@@ -33,7 +39,7 @@
       start: '', before: 'Not before', rest: 'After rest, not before',
       next: 'Followed by', restTba: 'After rest, time TBA',
     },
-    status: { RET: 'Retired', WO: 'Walkover' },
+
   },
 }
 
@@ -75,48 +81,79 @@ function courtName(name) {
   return name.replace('Court', copy[lang].court)
 }
 
-function renderPlayer(player) {
-  const row = element('span', 'player')
-  const name = element('span', 'name', player.name)
-  name.translate = false
-  if (player.seed) name.append(' ', element('span', 'seed', '[' + player.seed + ']'))
-  if (player.rank) name.append(' ', element('span', 'rank', '(#' + player.rank + ')'))
-  row.append(flag(player.flag), name)
-  return row
+function description(court) {
+  const labels = copy[lang]
+  const matches = court.matches.map(match => {
+    const timing = [labels.timing[match.timing], match.time].filter(Boolean).join(' ')
+    const teams = match.teams.map(team => team.map(player => player.name).join(' / '))
+    const round = match.round.startsWith('QR') ? 'R' + match.round.slice(2) : labels.rounds[match.round]
+    return [timing, labels.events[match.event], round, teams.join(' vs '), match.status].filter(Boolean).join(', ')
+  })
+  return [venue.city, byId('date').textContent, courtName(court.name), ...matches].join('. ')
 }
 
-function renderMatch(match) {
-  const labels = copy[lang]
-  const item = element('li', 'match')
-  const header = element('div', 'match-info')
-  const timing = element('span', 'timing', labels.timing[match.timing])
-  if (match.time) {
-    const time = element('time', '', match.time)
-    time.dateTime = match.time
-    timing.append(' ', time)
-  }
-  const round = match.round.startsWith('QR') ? 'R' + match.round.slice(2) : labels.rounds[match.round]
-  const event = element('span', 'event', labels.events[match.event] + ' · ' + round)
-  header.append(timing, event)
-  item.append(header)
+const cardUrls = new Set()
 
-  const pairing = element('div', 'pairing')
-  match.teams.forEach((players, index) => {
-    if (index) pairing.append(element('span', 'versus', 'vs'))
-    const team = element('div', 'team')
-    team.append(...players.map(renderPlayer))
-    pairing.append(team)
-  })
-  item.append(pairing)
-  if (match.status) item.append(element('span', 'status', labels.status[match.status]))
-  return item
+function saveLink(link, file, url) {
+  link.href = url
+  link.download = file.name
+  link.textContent = copy[lang].save
+  link.onclick = async event => {
+    const data = { files: [file] }
+    if (!navigator.share || !navigator.canShare?.(data)) return
+    event.preventDefault()
+    try {
+      await navigator.share(data)
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        const download = document.createElement('a')
+        download.href = url
+        download.download = file.name
+        download.click()
+      }
+    }
+  }
+}
+
+function showPreview(image, file) {
+  const preview = byId('preview')
+  const full = byId('full-card')
+  full.src = image.src
+  full.alt = image.alt
+  saveLink(byId('save-preview'), file, image.src)
+  byId('save-help').textContent = copy[lang].help
+  byId('close-preview').setAttribute('aria-label', copy[lang].close)
+  preview.showModal()
 }
 
 function renderCourt(court) {
   const section = element('section', 'court')
-  const list = element('ol', 'matches')
-  list.append(...court.matches.map(renderMatch))
-  section.append(element('h3', '', courtName(court.name)), list)
+  const image = element('img', 'poster')
+  image.alt = description(court)
+  image.width = 1080
+  image.height = 1350
+  const preview = element('button', 'open-card')
+  preview.disabled = true
+  preview.setAttribute('aria-label', courtName(court.name))
+  preview.append(image)
+  const save = element('a', 'save', copy[lang].loading)
+  section.append(preview, save)
+
+  const dayNumber = week.indexOf(day) + 1
+  const filename = ['pergaopen', iso(day), venue.city, courtName(court.name)]
+    .join('-').toLowerCase().replaceAll(' ', '-') + '.png'
+  makePoster(court, dayNumber).then(blob => {
+    if (!section.isConnected) return
+    const file = new File([blob], filename, { type: blob.type })
+    const url = URL.createObjectURL(file)
+    cardUrls.add(url)
+    image.src = url
+    preview.disabled = false
+    preview.onclick = () => showPreview(image, file)
+    saveLink(save, file, url)
+  }).catch(() => {
+    save.textContent = copy[lang].error
+  })
   return section
 }
 
@@ -144,6 +181,8 @@ function renderSchedule() {
   byId('court-choice').setAttribute('aria-label', labels.court)
   byId('court-choice').replaceChildren(...courts.map(court => new Option(courtName(court.name))))
   const deck = byId('courts')
+  for (const url of cardUrls) URL.revokeObjectURL(url)
+  cardUrls.clear()
   deck.replaceChildren(...courts.map(renderCourt))
   if (courts.length) selectCourt(courtIndex)
 }
@@ -205,6 +244,15 @@ for (const button of document.querySelectorAll('[data-lang]')) {
     lang = button.dataset.lang
     render()
   }
+}
+byId('close-preview').onclick = () => byId('preview').close()
+byId('preview').onclick = event => {
+  if (event.target === byId('preview')) byId('preview').close()
+}
+byId('preview').onclose = () => {
+  byId('full-card').removeAttribute('src')
+  byId('save-preview').onclick = null
+  byId('save-preview').removeAttribute('href')
 }
 byId('previous').onclick = () => selectCourt(courtIndex - 1)
 byId('next').onclick = () => selectCourt(courtIndex + 1)
