@@ -1,4 +1,4 @@
-﻿// The artwork sheets contain the original header, court sponsors, paper and lettering.
+// The artwork sheets contain the original header, court sponsors, paper and lettering.
 // Keeping them local also allows a browser to export the card when opened from disk.
 const artworkImages = new Map()
 
@@ -89,7 +89,9 @@ function drawPaper(ctx, art, dayNumber, layout, end) {
   crop(ctx, paper, 0, 885 + (dayNumber - 1) * 328, 1080, 328, 0, 0)
   crop(ctx, paper, 0, 0, 1080, 885, 0, 465)
   if (dayNumber === 1) {
-    crop(ctx, sponsors, 0, 600 + layout * 128, 1080, 128, 0, 328)
+    const upper = 600 + layout * 128
+    crop(ctx, sponsors, 0, upper, 1080, 128, 0, 328)
+    ctx.drawImage(sponsors, 0, upper + 126, 1080, 2, 0, 456, 1080, 9)
   } else if (dayNumber === 2) {
     crop(ctx, sponsors, 0, 1932 + layout * 140, 1080, 140, 0, 328)
   } else {

@@ -45,7 +45,7 @@ const copy = {
 
 const byId = id => document.getElementById(id)
 const start = new Date(schedule[0].days[0].date)
-const week = Array.from({ length: 7 }, (_, offset) => new Date(Date.UTC(
+const week = Array.from({ length: 8 }, (_, offset) => new Date(Date.UTC(
   start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset,
 )))
 const iso = date => date.toISOString().slice(0, 10)
