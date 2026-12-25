@@ -2,6 +2,7 @@ const copy = {
   es: {
     title: 'Orden de juego', dates: 'Día de juego', venues: 'Torneo',
     localTime: 'Horario local', official: 'Programa oficial',
+    pending: 'Orden de juego pendiente',
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
     court: 'Cancha', center: 'Cancha central', unassigned: 'Cancha por confirmar',
     previous: 'Cancha anterior', next: 'Cancha siguiente',
@@ -23,6 +24,7 @@ const copy = {
   en: {
     title: 'Order of play', dates: 'Day of play', venues: 'Tournament',
     localTime: 'Local time', official: 'Official schedule',
+    pending: 'Order of play pending',
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
     court: 'Court', center: 'Centre Court', unassigned: 'Court to be confirmed',
     previous: 'Previous court', next: 'Next court',
@@ -64,11 +66,8 @@ function element(tag, className, text) {
   return node
 }
 
-function flag(code) {
-  const img = element('img', 'flag')
-  img.src = 'assets/flags/' + code + '.png'
-  img.alt = code.toUpperCase()
-  return img
+function sheetFor(date) {
+  return venue.days.find(sheet => sheet.date === iso(date) && sheet.courts.some(court => court.matches.length))
 }
 
 function formatDate(date, options) {
@@ -166,7 +165,7 @@ function selectCourt(index) {
 
 function renderSchedule() {
   const labels = copy[lang]
-  const sheet = venue.days.find(item => item.date === iso(day))
+  const sheet = sheetFor(day)
   const courts = sheet?.courts || []
   byId('date').textContent = formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })
   byId('local-time').textContent = labels.localTime
@@ -199,7 +198,6 @@ function render() {
   byId('dates').setAttribute('aria-label', labels.dates)
   byId('dates').replaceChildren(...week.map(date => {
     const button = element('button')
-    button.setAttribute('aria-label', formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' }))
     const weekday = formatDate(date, { weekday: 'short' }).replace('.', '')
     button.append(element('span', '', weekday), element('strong', '', String(date.getUTCDate())))
     button.onclick = () => {
@@ -211,26 +209,25 @@ function render() {
   }))
 
   byId('venues').setAttribute('aria-label', labels.venues)
-  byId('venues').replaceChildren(...schedule.map(item => {
-    const button = element('button')
-    const details = element('span')
-    details.append(element('strong', '', item.city), element('small', '', item.grades))
-    button.append(flag(item.flag), details)
-    button.onclick = () => {
-      venue = item
-      courtIndex = 0
-      updateSelection()
-    }
-    return button
-  }))
-
+  byId('venues').replaceChildren(...schedule.map(item => new Option(item.city + ' · ' + item.grades, item.city)))
   updateSelection()
 }
 
 function updateSelection() {
-  for (const [id, index] of [['dates', week.indexOf(day)], ['venues', schedule.indexOf(venue)]]) {
-    Array.from(byId(id).children).forEach((button, i) => button.setAttribute('aria-pressed', index === i))
-  }
+  const labels = copy[lang]
+  const availableDates = week.filter(sheetFor)
+  if (!availableDates.includes(day)) day = availableDates.at(-1) || day
+  byId('venues').value = venue.city
+  byId('venue-flag').src = 'assets/flags/' + venue.flag + '.png'
+  Array.from(byId('dates').children).forEach((button, index) => {
+    const date = week[index]
+    const available = availableDates.includes(date)
+    button.disabled = !available
+    button.title = available ? '' : labels.pending
+    button.setAttribute('aria-pressed', available && date === day)
+    const label = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
+    button.setAttribute('aria-label', available ? label : label + ' · ' + labels.pending)
+  })
   const query = new URLSearchParams({ date: iso(day), venue: venue.city, lang })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
   renderSchedule()
@@ -241,6 +238,11 @@ for (const button of document.querySelectorAll('[data-lang]')) {
     lang = button.dataset.lang
     render()
   }
+}
+byId('venues').onchange = event => {
+  venue = schedule[event.target.selectedIndex]
+  courtIndex = 0
+  updateSelection()
 }
 byId('close-preview').onclick = () => byId('preview').close()
 byId('preview').onclick = event => {

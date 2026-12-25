@@ -91,30 +91,56 @@ a { text-decoration: none; }
   width: 1px;
   background: var(--line);
 }
-#dates button:is([aria-pressed="true"], :hover)::before,
-#dates button:is([aria-pressed="true"], :hover) + button::before { display: none; }
+#dates button:is([aria-pressed="true"], :enabled:hover)::before,
+#dates button:is([aria-pressed="true"], :enabled:hover) + button::before { display: none; }
 #dates span { color: var(--muted); font-size: 12px; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; }
 #dates strong { font-size: 26px; line-height: 1; font-weight: 800; }
-#dates button:hover, #venues button:hover, .languages button:hover { background: #e8f3e8; color: var(--forest); }
+#dates button:enabled:hover, .languages button:hover { background: #e8f3e8; color: var(--forest); }
 #dates button[aria-pressed="true"] { background: var(--yellow); color: var(--forest); }
 #dates button[aria-pressed="true"] span { color: var(--forest); }
 
-#venues { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 20px; border-bottom: 1px solid #cbd9ce; }
-#venues button {
+#dates button:disabled {
+  background: #e9ede9;
+  color: #78827b;
+  cursor: default;
+}
+#dates button:disabled span { color: inherit; }
+
+.venue-picker {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 13px;
-  padding: 14px 6px 16px;
-  border-bottom: 3px solid transparent;
-  border-radius: 8px 8px 0 0;
-  text-align: left;
+  color: var(--forest);
 }
-#venues button[aria-pressed="true"] { color: var(--forest); border-color: var(--green); background: #e7f2e7; }
-#venues strong { display: block; font-size: 19px; line-height: 1.25; font-weight: 800; }
-#venues small { color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
-.flag { flex-shrink: 0; display: block; width: 19px; height: 13px; border-radius: 2px; box-shadow: 0 0 0 1px #132d211a; }
-#venues .flag { width: 36px; height: 24px; border-radius: 3px; }
+#venue-flag {
+  position: absolute;
+  left: 14px;
+  pointer-events: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #132d211a;
+}
+#venues {
+  width: 100%;
+  appearance: none;
+  padding: 11px 42px 11px 51px;
+  border: 1px solid #c2d7c6;
+  border-radius: 8px;
+  background: white;
+  font-size: 16px;
+  font-weight: 750;
+}
+#venues:hover { border-color: var(--green); }
+.venue-picker::after {
+  content: "";
+  position: absolute;
+  right: 17px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: translateY(-2px) rotate(45deg);
+  pointer-events: none;
+}
 
 .summary { display: flex; align-items: center; gap: 16px; padding: 22px 0 18px; }
 h1 { font-size: 23px; font-weight: 800; letter-spacing: -.025em; }
@@ -176,9 +202,6 @@ body:has(dialog[open]) { overflow: hidden; }
 
 @media (max-width: 840px) {
   #courts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #venues .flag { width: 30px; height: 20px; }
-  #venues strong { font-size: 17px; }
-  #venues button { gap: 9px; }
   h1 { font-size: 20px; }
 }
 
@@ -193,16 +216,11 @@ body:has(dialog[open]) { overflow: hidden; }
   #dates button { height: 48px; border-radius: 7px; }
   #dates span { font-size: 10px; letter-spacing: .03em; }
   #dates strong { font-size: 21px; }
-  #venues { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 16px; border: 0; }
-  #venues button { padding: 9px 12px; justify-content: flex-start; background: white; border: 1px solid var(--line); border-radius: 7px; }
-  #venues button[aria-pressed="true"] { border-color: var(--green); }
-  #venues .flag { width: 26px; height: 17px; }
-  #venues strong { font-size: 16px; }
-  #venues small { font-size: 11px; }
-  .summary { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; padding: 20px 0 14px; }
+  .summary { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; padding: 16px 0 14px; }
+  .venue-picker { grid-column: 1 / -1; margin-bottom: 14px; }
   h1 { font-size: 17px; }
   #local-time { grid-column: 1; font-size: 12px; border: 0; padding: 0; }
-  #official { grid-column: 2; grid-row: 1 / span 2; padding: 8px 9px; gap: 4px; font-size: 12px; }
+  #official { grid-column: 2; grid-row: 2 / span 2; padding: 8px 9px; gap: 4px; font-size: 12px; }
   #courts, #courts:has(> :nth-child(2):last-child) { display: block; }
   #pager {
     display: grid;
@@ -223,8 +241,6 @@ body:has(dialog[open]) { overflow: hidden; }
 
 @media (max-width: 370px) {
   .wrap { width: 94%; }
-  #venues button { padding-inline: 8px; gap: 7px; }
-  #venues strong { font-size: 14px; }
   h1 { font-size: 15px; }
   #official { font-size: 11px; }
 }
