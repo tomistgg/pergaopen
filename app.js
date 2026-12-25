@@ -1,7 +1,7 @@
 const copy = {
   es: {
     title: 'Orden de juego', dates: 'Día de juego', venues: 'Torneo',
-    localTime: 'Horario local', official: 'Programa oficial',
+    official: 'Programa oficial',
     pending: 'Orden de juego pendiente',
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
     court: 'Cancha', center: 'Cancha central', unassigned: 'Cancha por confirmar',
@@ -23,7 +23,7 @@ const copy = {
   },
   en: {
     title: 'Order of play', dates: 'Day of play', venues: 'Tournament',
-    localTime: 'Local time', official: 'Official schedule',
+    official: 'Official schedule',
     pending: 'Order of play pending',
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
     court: 'Court', center: 'Centre Court', unassigned: 'Court to be confirmed',
@@ -88,7 +88,8 @@ function description(court) {
     const round = match.round.startsWith('QR') ? 'R' + match.round.slice(2) : labels.rounds[match.round]
     return [timing, labels.events[match.event], round, teams.join(' vs '), match.status].filter(Boolean).join(', ')
   })
-  return [venue.city, byId('date').textContent, courtName(court.name), ...matches].join('. ')
+  const date = formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })
+  return [venue.city, date, courtName(court.name), ...matches].join('. ')
 }
 
 const cardUrls = new Set()
@@ -167,9 +168,6 @@ function renderSchedule() {
   const labels = copy[lang]
   const sheet = sheetFor(day)
   const courts = sheet?.courts || []
-  byId('date').textContent = formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })
-  byId('local-time').textContent = labels.localTime
-  byId('local-time').hidden = !sheet
   byId('official').href = sheet?.pdf || venue.source
   byId('official').textContent = labels.official
   byId('empty').hidden = Boolean(sheet)

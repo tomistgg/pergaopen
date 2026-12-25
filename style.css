@@ -35,7 +35,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body, h1, p { margin: 0; }
+body, p { margin: 0; }
 button, select, a { color: inherit; font: inherit; }
 button, select { background: none; border: 0; padding: 0; cursor: pointer; }
 a { text-decoration: none; }
@@ -143,9 +143,6 @@ a { text-decoration: none; }
 }
 
 .summary { display: flex; align-items: center; gap: 16px; padding: 22px 0 18px; }
-h1 { font-size: 23px; font-weight: 800; letter-spacing: -.025em; }
-h1::first-letter { text-transform: uppercase; }
-#local-time { padding-left: 16px; color: var(--muted); border-left: 1px solid #cbd9ce; font-size: 14px; font-weight: 500; }
 #official {
   color: var(--forest);
   display: flex;
@@ -202,7 +199,6 @@ body:has(dialog[open]) { overflow: hidden; }
 
 @media (max-width: 840px) {
   #courts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  h1 { font-size: 20px; }
 }
 
 @media (max-width: 650px) {
@@ -216,11 +212,13 @@ body:has(dialog[open]) { overflow: hidden; }
   #dates button { height: 48px; border-radius: 7px; }
   #dates span { font-size: 10px; letter-spacing: .03em; }
   #dates strong { font-size: 21px; }
-  .summary { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; padding: 16px 0 14px; }
-  .venue-picker { grid-column: 1 / -1; margin-bottom: 14px; }
-  h1 { font-size: 17px; }
-  #local-time { grid-column: 1; font-size: 12px; border: 0; padding: 0; }
-  #official { grid-column: 2; grid-row: 2 / span 2; padding: 8px 9px; gap: 4px; font-size: 12px; }
+  .summary { gap: 8px; padding: 16px 0 14px; }
+  .venue-picker { flex: 1; min-width: 0; }
+  #venue-flag { left: 10px; width: 22px; height: 15px; }
+  #venues { padding: 8px 28px 8px 40px; font-size: 14px; }
+  .venue-picker::after { right: 12px; width: 7px; height: 7px; }
+  #venues, #official { min-height: 44px; }
+  #official { padding: 8px 9px; gap: 4px; font-size: 12px; white-space: nowrap; }
   #courts, #courts:has(> :nth-child(2):last-child) { display: block; }
   #pager {
     display: grid;
@@ -239,8 +237,15 @@ body:has(dialog[open]) { overflow: hidden; }
   #preview { width: min(96vw, 68dvh); }
 }
 
-@media (max-width: 370px) {
+@media (max-width: 390px) {
   .wrap { width: 94%; }
-  h1 { font-size: 15px; }
+  #venue-flag { left: 8px; width: 18px; height: 12px; }
+  #venues { padding-inline: 32px 22px; font-size: 12px; }
+  .venue-picker::after { right: 9px; }
   #official { font-size: 11px; }
+}
+
+@media (max-width: 350px) {
+  #official { padding-inline: 6px; }
+  #official::after { content: none; }
 }
