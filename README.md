@@ -4,14 +4,13 @@ Open `index.html` in a browser to view the Order of Play in Spanish or English. 
 
 ## 20–27 December 2026
 
-`schedule.js` contains the published daily sheets as of 26 December, including the 20 December qualifying rounds. The page links to each official sheet and uses the tournament page for days still pending. Times are local to the venue. Antalya and Monastir each share one court schedule across their women's and men's events.
+`schedule.js` contains the published daily sheets as of 26 December, including the 20 December qualifying rounds. The page links to each official sheet and uses the tournament page for days still pending. Times are local to the venue. The tournament picker and cards show women's singles, qualifying and doubles. For Antalya and Monastir, the official ITF links open the combined court schedules.
 
 - [Pune W35](https://www.world.tennis/en/tournament/w35-pune/ind/2026/w-itf-ind-2026-021/order-of-play/)
-- [Antalya W15 and M15](https://www.world.tennis/en/tournament/w15-antalya/tur/2026/w-itf-tur-2026-034/order-of-play/)
-- [Monastir W15 and M15](https://www.world.tennis/en/tournament/w15-monastir/tun/2026/w-itf-tun-2026-047/order-of-play/)
-- [Bali M15](https://www.world.tennis/en/tournament/m15-bali/ina/2026/m-itf-ina-2026-005/order-of-play/)
+- [Antalya W15](https://www.world.tennis/en/tournament/w15-antalya/tur/2026/w-itf-tur-2026-034/order-of-play/)
+- [Monastir W15](https://www.world.tennis/en/tournament/w15-monastir/tun/2026/w-itf-tun-2026-047/order-of-play/)
 
-The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available player rankings and the 21 December Pune sheet. The ITF supplied the other 27 daily sheets.
+The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available player rankings and the 21 December Pune sheet. The ITF supplied the other 20 daily sheets shown on the site.
 
 ## Court graphics
 

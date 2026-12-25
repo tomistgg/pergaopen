@@ -10,9 +10,7 @@ const copy = {
     help: 'En el teléfono, elegí Guardar imagen o mantené presionada la foto.',
     error: 'No se pudo generar la imagen. Volvé a cargar la página.',
     events: {
-      WS: 'Singles femenino', MS: 'Singles masculino',
-      WD: 'Dobles femenino', MD: 'Dobles masculino',
-      WSQ: 'Qualy femenina', MSQ: 'Qualy masculina',
+      WS: 'Singles femenino', WD: 'Dobles femenino', WSQ: 'Qualy femenina',
     },
     rounds: { '32': '1ª ronda', '16': 'Octavos', QF: 'Cuartos', SF: 'Semifinal', FR: 'Final' },
     timing: {
@@ -32,9 +30,7 @@ const copy = {
     help: 'On your phone, choose Save Image or press and hold the photo.',
     error: 'The image could not be generated. Reload the page.',
     events: {
-      WS: 'Women’s singles', MS: 'Men’s singles',
-      WD: 'Women’s doubles', MD: 'Men’s doubles',
-      WSQ: 'Women’s qualifying', MSQ: 'Men’s qualifying',
+      WS: 'Women’s singles', WD: 'Women’s doubles', WSQ: 'Women’s qualifying',
     },
     rounds: { '32': '1st round', '16': 'Round of 16', QF: 'Quarterfinal', SF: 'Semifinal', FR: 'Final' },
     timing: {
@@ -46,7 +42,19 @@ const copy = {
 }
 
 const byId = id => document.getElementById(id)
-const start = new Date(schedule[0].days[0].date)
+// The ITF publishes a shared court order for some women's and men's events.
+const tournaments = schedule.filter(item => item.grades.startsWith('W')).map(item => ({
+  ...item,
+  grades: item.grades.split(' · ')[0],
+  days: item.days.map(sheet => ({
+    ...sheet,
+    courts: sheet.courts.map(court => ({
+      ...court,
+      matches: court.matches.filter(match => match.event.startsWith('W')),
+    })).filter(court => court.matches.length),
+  })),
+}))
+const start = new Date(tournaments[0].days[0].date)
 const week = Array.from({ length: 8 }, (_, offset) => new Date(Date.UTC(
   start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset,
 )))
@@ -54,7 +62,7 @@ const iso = date => date.toISOString().slice(0, 10)
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
 const params = new URLSearchParams(location.search)
 let lang = params.get('lang') === 'en' ? 'en' : 'es'
-let venue = schedule.find(item => item.city === params.get('venue')) || schedule[0]
+let venue = tournaments.find(item => item.city === params.get('venue')) || tournaments[0]
 let day = week.find(date => iso(date) === params.get('date')) ||
   week.find(date => iso(date) === today) || week.at(-1)
 let courtIndex = 0
@@ -67,7 +75,7 @@ function element(tag, className, text) {
 }
 
 function sheetFor(date) {
-  return venue.days.find(sheet => sheet.date === iso(date) && sheet.courts.some(court => court.matches.length))
+  return venue.days.find(sheet => sheet.date === iso(date) && sheet.courts.length)
 }
 
 function formatDate(date, options) {
@@ -184,6 +192,42 @@ function renderSchedule() {
   if (courts.length) selectCourt(courtIndex)
 }
 
+const picker = byId('venues')
+const options = byId('venue-options')
+
+function venueLabel(item) {
+  const flag = element('img', 'venue-flag')
+  flag.alt = ''
+  flag.src = 'assets/flags/' + item.flag + '.png'
+  return [flag, element('span', '', item.city + ' · ' + item.grades)]
+}
+
+function toggleVenues(open) {
+  options.hidden = !open
+  picker.setAttribute('aria-expanded', open)
+}
+
+picker.onclick = () => toggleVenues(options.hidden)
+document.addEventListener('pointerdown', event => {
+  if (!options.hidden && !picker.parentElement.contains(event.target)) toggleVenues(false)
+})
+picker.parentElement.addEventListener('focusout', event => {
+  if (event.relatedTarget && !picker.parentElement.contains(event.relatedTarget)) toggleVenues(false)
+})
+picker.parentElement.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !options.hidden) {
+    toggleVenues(false)
+    picker.focus()
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  event.preventDefault()
+  const step = event.key === 'ArrowDown' ? 1 : -1
+  const choices = Array.from(options.children)
+  const index = event.target === picker ? tournaments.indexOf(venue) : choices.indexOf(event.target) + step
+  toggleVenues(true)
+  choices[(index + choices.length) % choices.length].focus()
+})
+
 function render() {
   const labels = copy[lang]
   document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en-GB'
@@ -206,8 +250,21 @@ function render() {
     return button
   }))
 
-  byId('venues').setAttribute('aria-label', labels.venues)
-  byId('venues').replaceChildren(...schedule.map(item => new Option(item.city + ' · ' + item.grades, item.city)))
+  options.setAttribute('aria-label', labels.venues)
+  options.replaceChildren(...tournaments.map(item => {
+    const option = element('button')
+    option.type = 'button'
+    option.append(...venueLabel(item))
+    option.onclick = () => {
+      toggleVenues(false)
+      picker.focus()
+      if (item === venue) return
+      venue = item
+      courtIndex = 0
+      updateSelection()
+    }
+    return option
+  }))
   updateSelection()
 }
 
@@ -215,8 +272,11 @@ function updateSelection() {
   const labels = copy[lang]
   const availableDates = week.filter(sheetFor)
   if (!availableDates.includes(day)) day = availableDates.at(-1) || day
-  byId('venues').value = venue.city
-  byId('venue-flag').src = 'assets/flags/' + venue.flag + '.png'
+  picker.replaceChildren(...venueLabel(venue))
+  picker.setAttribute('aria-label', labels.venues + ' · ' + venue.city + ' · ' + venue.grades)
+  Array.from(options.children).forEach((option, i) => {
+    option.setAttribute('aria-pressed', tournaments[i] === venue)
+  })
   Array.from(byId('dates').children).forEach((button, index) => {
     const date = week[index]
     const available = availableDates.includes(date)
@@ -236,11 +296,6 @@ for (const button of document.querySelectorAll('[data-lang]')) {
     lang = button.dataset.lang
     render()
   }
-}
-byId('venues').onchange = event => {
-  venue = schedule[event.target.selectedIndex]
-  courtIndex = 0
-  updateSelection()
 }
 byId('close-preview').onclick = () => byId('preview').close()
 byId('preview').onclick = event => {
