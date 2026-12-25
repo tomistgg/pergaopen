@@ -1,4 +1,4 @@
-﻿# Pergamino Open
+# Pergamino Open
 
 Open `index.html` in a browser to view the Order of Play in Spanish or English. The schedules, fonts and artwork are local. Each court is rendered as a 1080 × 1350 PNG. Tap a court to preview it, then use **Guardar imagen** or **Save image**. On a phone that supports file sharing, select the option to save to Photos. You can also press and hold the image in the preview. Other browsers download the PNG. When served over HTTP, the date, venue and language are included in the page URL.
 
@@ -23,9 +23,4 @@ The eight references are the [day 1](https://www.instagram.com/p/DbO_k48EZhl/?im
 
 - `assets/pergamino-open.jpg` comes from [@pergaopen](https://www.instagram.com/pergaopen/).
 - Country flags come from [Flagcdn](https://flagcdn.com/).
-- Barlow Condensed, DM Sans, Roboto Condensed and Kanit are distributed with their Open Font Licenses in `assets/`.
-- `assets/court.jpg` is a JPEG conversion of a photograph generated with the built-in ImageGen tool.
-
-### Banner prompt
-
-> Create a photorealistic wide landscape sports photograph for the shallow, full-width banner of a tennis tournament website. A single vivid tennis-yellow felt ball with very realistic fuzzy texture and curved white seam resting on a saturated emerald green hard tennis court in sunlight. View from above at a slight angle. The ball is centered at exactly 78% of the image width and 50% of the image height and its diameter is about 10% of the full image width. Beautiful warm directional sunlight from upper left illuminating the ball, and one long crisp dark shadow diagonally to the lower right. A single crisp white painted court line slants diagonally from the upper right to the lower left behind the ball, passing just to the left of the ball. The left 55% of the photograph is completely empty deep green court with a fine matte texture, and gradually darker toward the left edge. Focus the composition on the central horizontal band because the image will be cropped very wide. Minimal, expressive, premium sports editorial photography. No text, no numbers, no logos, no branding, no players, no net, no racket, no UI. Wide horizontal format.
+- DM Sans, Roboto Condensed and Kanit are distributed with their Open Font Licenses in `assets/`.

@@ -1,4 +1,4 @@
-﻿const copy = {
+const copy = {
   es: {
     title: 'Orden de juego', dates: 'Día de juego', venues: 'Torneo',
     localTime: 'Horario local', official: 'Programa oficial',
@@ -191,10 +191,7 @@ function render() {
   const labels = copy[lang]
   document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en-GB'
   document.title = labels.title + ' · Pergamino Open'
-  byId('title').textContent = labels.title
-  byId('week').textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-  }).formatRange(week[0], week.at(-1))
+  document.querySelector('main').setAttribute('aria-label', labels.title)
 
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', button.dataset.lang === lang)
