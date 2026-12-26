@@ -721,7 +721,6 @@ function applyBrand() {
   image.src = logo
   image.alt = title
   document.querySelector('link[rel="icon"]').href = logo
-  document.querySelector('.instagram').hidden = brand === 'wtarg'
 }
 
 brandPicker.onchange = () => {

@@ -122,22 +122,7 @@ a { text-decoration: none; }
   white-space: nowrap;
 }
 #tournament-flag { border-radius: 2px; box-shadow: 0 0 0 1px var(--flag-outline); }
-.instagram, .languages { display: flex; align-items: center; gap: 8px; }
-.instagram { color: var(--brand); font-size: 15px; font-weight: 700; }
-.instagram:hover { color: var(--accent); }
-.camera {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: 18px;
-  height: 18px;
-  border: 2px solid currentColor;
-  border-radius: 5px;
-}
-.camera::before, .camera::after { content: ""; border-radius: 50%; }
-.camera::before { width: 5px; height: 5px; border: 1.6px solid currentColor; }
-.camera::after { width: 2.5px; height: 2.5px; position: absolute; top: 1.5px; right: 1.5px; background: currentColor; }
-.languages { gap: 3px; border-left: 1px solid var(--line); padding-left: 20px; }
+.languages { display: flex; align-items: center; gap: 3px; border-left: 1px solid var(--line); padding-left: 20px; }
 .languages button { padding: 8px 10px; font-size: 13px; font-weight: 800; border-radius: 6px; color: var(--muted); }
 .languages button[aria-pressed="true"] { color: white; background: var(--brand); }
 
@@ -773,7 +758,6 @@ body:has(dialog[open]) { overflow: hidden; }
   .logo { width: 58px; height: 58px; }
   #tournament { font-size: 14px; gap: 7px; }
   #tournament-flag { width: 21px; height: 14px; }
-  .instagram { font-size: 0; gap: 0; }
   .languages { padding-left: 10px; }
   .languages button { padding: 7px 8px; font-size: 12px; }
   .schedule { padding-top: 16px; }
