@@ -110,8 +110,6 @@ function drawPaper(ctx, paper, dayNumber, printedDay) {
   if (brand === 'wtarg') {
     drawWtargPaper(ctx)
     drawWtargHeading(ctx, 'PROGRAMACIÓN', 'DÍA ' + printedDay, 244)
-    ctx.font = 'italic 700 28px "Roboto Condensed"'
-    ctx.fillText(venue.city.toUpperCase() + ' · ' + venue.grades, 540, 1330, 960)
     return
   }
   const header = 885 + (Math.min(dayNumber, 7) - 1) * 328
