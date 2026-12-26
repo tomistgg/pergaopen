@@ -75,9 +75,7 @@ function drawOpeningPaper(ctx, cover, left, right, doubles) {
   ctx.fillStyle = '#090909'
   ctx.textAlign = 'center'
   ctx.font = 'italic 700 33px "Roboto Condensed"'
-  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, 206)
-  ctx.font = 'italic 900 56px Kanit'
-  ctx.fillText(doubles ? 'OCTAVOS DE FINAL' : 'RONDA DE 32', 540, 259, 510)
+  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, 235)
 }
 
 function drawBranches(ctx, edge, direction, centers) {
@@ -150,7 +148,6 @@ async function makeOpeningDraw(matches) {
   await Promise.all([
     document.fonts.load('italic 500 41px "Roboto Condensed"'),
     document.fonts.load('italic 700 33px "Roboto Condensed"'),
-    document.fonts.load('italic 900 56px Kanit'),
   ])
   const ctx = posterCanvas()
   const doubles = matches[0][0].length === 2
