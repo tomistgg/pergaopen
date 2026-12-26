@@ -11,7 +11,7 @@ const sponsorChoices = {
     'Wilson', 'ISUR Energy & Lighting', 'Graficaled', 'Granix'],
 }
 
-const allSponsors = {
+const defaultSponsors = {
   top: sponsorChoices.top,
   header: sponsorChoices.header,
   upper: sponsorChoices.green,
@@ -28,7 +28,7 @@ function courtSponsors(dayNumber, layout) {
       ? ['Gustavo Laurente Propiedades', 'Tierra Dorada', 'Pinturería Centenario', 'Barenbrug', 'AFA · Agricultores Federados Argentinos']
       : ['E. Vidaurreta', 'Canal Cuatro', 'Robinson Logistics', 'Berna', 'La Fe']
   }
-  return { ...allSponsors, upper, lower }
+  return { ...defaultSponsors, upper, lower }
 }
 
 function drawSponsors(slide) {
@@ -49,19 +49,20 @@ function drawSponsors(slide) {
     bottom: sponsorChoices.bottom.slice(4),
   }
   if (slide === 'cover') {
-    return { top: allSponsors.top, header: allSponsors.header, footer: allSponsors.footer, bottom: allSponsors.bottom }
+    return { top: defaultSponsors.top, header: defaultSponsors.header, footer: defaultSponsors.footer, bottom: defaultSponsors.bottom }
   }
   if (slide === 'left') return left
   if (slide === 'right') return right
-  return { ...allSponsors, upper: [...left.upper, ...right.upper], lower: [...left.lower, ...right.lower] }
+  return { ...defaultSponsors, upper: [...left.upper, ...right.upper], lower: [...left.lower, ...right.lower] }
 }
 
 const uploadedSponsors = new Map()
 const preferredNames = new Map(Object.values(sponsorChoices).flat().map(name => [name.toLowerCase(), name]))
 
 function sponsorNames(row) {
-  const preferred = allSponsors[row].filter(name => uploadedSponsors.has(name))
-  const additions = [...uploadedSponsors.keys()].filter(name => !preferredNames.has(name.toLowerCase()))
+  const preferred = defaultSponsors[row].filter(name => uploadedSponsors.has(name))
+  const additions = [...uploadedSponsors.keys()].filter(name => !preferred.includes(name))
+  additions.sort((a, b) => a.localeCompare(b, 'es'))
   return [...preferred, ...additions]
 }
 

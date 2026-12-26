@@ -4,7 +4,7 @@ Open `index.html` in a browser to view the Order of Play in Spanish or English. 
 
 ## Sponsor logos
 
-The **Sponsors** button edits each image separately. Upload a PNG, JPEG or WebP to the shared Pergamino Open sponsor folder in Google Drive. Use the sponsor's name as the filename, such as `Club Norte.png`. A transparent PNG gives the clearest print. Use one file per sponsor. New logos are optional in each row and take the row's ink color.
+The **Sponsors** button edits each image separately. Upload a PNG, JPEG or WebP to the shared Pergamino Open sponsor folder in Google Drive. Use the sponsor's name as the filename, such as `Club Norte.png`. A transparent PNG gives the clearest print. Use one file per sponsor. Select a row to choose any logo in the Drive folder. The same logo can appear in more than one row. The site makes black and green versions automatically and uses the color of each row.
 
 GitHub Actions checks the folder every 15 minutes and publishes changes to GitHub Pages. The workflow reads the folder with a dedicated Google service account. The public site loads sponsor logos exclusively from the Drive catalog. A removed file disappears from the selectors, default layouts and saved selections after a successful sync and page reload. Opening the site directly from disk produces sponsor-free images.
 

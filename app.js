@@ -195,10 +195,10 @@ function saveSponsorSelection(card, selection) {
   }
 }
 
-function sponsorField(key, selected, refresh) {
+function sponsorField(key, selected, refresh, thumbnails) {
   const labels = copy[lang]
   const field = element('fieldset', 'sponsor-field')
-  const legend = element('legend', '', labels.sponsorRows[key])
+  field.setAttribute('aria-label', labels.sponsorRows[key])
   const actions = element('div', 'row-actions')
   const options = element('div', 'sponsor-options')
   for (const [label, checked] of [[labels.all, true], [labels.none, false]]) {
@@ -218,13 +218,15 @@ function sponsorField(key, selected, refresh) {
     checkbox.checked = selected.includes(name)
     checkbox.onchange = refresh
     const logo = element('img')
-    logo.src = logoForRow(key, name).toDataURL()
+    const mark = logoForRow(key, name)
+    if (!thumbnails.has(mark)) thumbnails.set(mark, mark.toDataURL())
+    logo.src = thumbnails.get(mark)
     logo.alt = ''
     label.append(checkbox, logo, element('span', '', name))
     options.append(label)
   }
   field.dataset.row = key
-  field.append(legend, actions, options)
+  field.append(actions, options)
   return field
 }
 
@@ -234,27 +236,45 @@ async function editSponsors(card, selection, apply) {
   const fields = byId('sponsor-rows')
   const preview = byId('sponsor-preview').getContext('2d')
   const base = await card.createImage()
-  let draft
+  const rows = Object.keys(selection)
+  const hasLogos = uploadedSponsors.size > 0
+  const picker = element('div', 'sponsor-row-picker')
+  const thumbnails = new Map()
+  const draft = { ...selection }
+
   function refresh() {
-    draft = { ...selection }
     for (const field of fields.querySelectorAll('fieldset')) {
-      draft[field.dataset.row] = Array.from(field.querySelectorAll('input:checked'), input => input.value)
+      const key = field.dataset.row
+      draft[key] = Array.from(field.querySelectorAll('input:checked'), input => input.value)
+      picker.querySelector('[data-target="' + key + '"] span').textContent = draft[key].length
     }
     preview.drawImage(base.canvas, 0, 0)
     paintSponsors(preview, card, draft)
   }
-  const visible = Object.entries(selection).filter(([key]) => sponsorNames(key).length)
-  if (visible.length) {
-    fields.replaceChildren(...visible.map(([key, names]) => sponsorField(key, names, refresh)))
+  if (hasLogos) {
+    fields.replaceChildren(picker)
+    for (const key of rows) {
+      const field = sponsorField(key, selection[key], refresh, thumbnails)
+      const button = element('button', '', labels.sponsorRows[key])
+      button.type = 'button'
+      button.dataset.target = key
+      button.append(element('span'))
+      button.onclick = () => {
+        for (const item of picker.children) item.setAttribute('aria-pressed', item === button)
+        for (const group of fields.querySelectorAll('fieldset')) group.hidden = group !== field
+      }
+      picker.append(button)
+      fields.append(field)
+    }
+    picker.firstElementChild.click()
   } else {
     fields.replaceChildren(element('p', '', labels.noSponsors))
   }
-  fields.scrollTop = 0
   byId('sponsor-title').textContent = labels.sponsors + ' · ' + card.title
   byId('sponsor-close').setAttribute('aria-label', labels.close)
   byId('sponsor-close').onclick = () => dialog.close()
   byId('sponsor-reset').textContent = labels.reset
-  byId('sponsor-reset').disabled = !visible.length
+  byId('sponsor-reset').disabled = !hasLogos
   byId('sponsor-reset').onclick = () => {
     for (const field of fields.querySelectorAll('fieldset')) {
       for (const input of field.querySelectorAll('input')) input.checked = card.sponsors[field.dataset.row].includes(input.value)
@@ -262,7 +282,7 @@ async function editSponsors(card, selection, apply) {
     refresh()
   }
   byId('sponsor-apply').textContent = labels.apply
-  byId('sponsor-apply').disabled = !visible.length
+  byId('sponsor-apply').disabled = !hasLogos
   byId('sponsor-apply').onclick = async () => {
     dialog.inert = true
     try {
@@ -281,8 +301,7 @@ async function editSponsors(card, selection, apply) {
     byId('sponsor-reset').onclick = null
     dialog.onclose = null
   }
-  if (visible.length) refresh()
-  else preview.drawImage(base.canvas, 0, 0)
+  refresh()
   dialog.showModal()
 }
 
