@@ -72,6 +72,8 @@ function practiceMatchLabel(teams) {
         const name = element('span', 'match-player', part)
         name.prepend(playerFlag(player.flag))
         side.append(name)
+      } else if (part === ' OR ') {
+        side.append(element('span', 'match-or', part))
       } else {
         side.append(part)
       }

@@ -412,7 +412,8 @@ button.practice-slot:hover { background: var(--hover); }
   vertical-align: -2px;
   margin-right: 5px;
 }
-.practice-match .versus { color: var(--muted); font-size: 12px; }
+.match-or { display: block; }
+.practice-match .versus, .match-or { color: var(--muted); font-size: 12px; }
 .practice-round {
   margin: 12px 0 4px;
   padding: 6px 10px;
