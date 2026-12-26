@@ -78,24 +78,6 @@ function logoForRow(row, name) {
   return brand === 'wtarg' ? logo.blue : logo.green
 }
 
-function sharpenSmallLogo(pixels, strength) {
-  const { width, height, data } = pixels
-  const source = data.slice()
-  const stride = width * 4
-  // Apply a mild unsharp mask to the opacity of small raster logos, before tinting.
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      const i = y * stride + x * 4 + 3
-      const center = source[i]
-      if (!center || center === 255) continue
-      const neighbors = source[i - 4] + source[i + 4] + source[i - stride] + source[i + stride]
-      const corners = source[i - stride - 4] + source[i - stride + 4] + source[i + stride - 4] + source[i + stride + 4]
-      const blur = (4 * center + 2 * neighbors + corners) / 16
-      data[i] = center + strength * (center - blur)
-    }
-  }
-}
-
 function uploadedLogo(image) {
   const canvas = document.createElement('canvas')
   const scale = Math.min(1, 960 / image.width, 960 / image.height)
@@ -109,13 +91,10 @@ function uploadedLogo(image) {
   const data = pixels.data
   const transparent = data.some((value, i) => i % 4 === 3 && value < 20)
   let left = width, top = height, right = 0, bottom = 0
-  let visible = 0, translucent = 0
   for (let i = 0; i < data.length; i += 4) {
     // Preserve the artwork's alpha mask. Only flatten white paper on opaque uploads.
     if (!transparent) data[i + 3] = 255 - Math.min(data[i], data[i + 1], data[i + 2])
     if (data[i + 3] < 12) continue
-    visible++
-    if (data[i + 3] < 230) translucent++
     const x = (i / 4) % width
     const y = Math.floor(i / 4 / width)
     left = Math.min(left, x)
@@ -124,8 +103,6 @@ function uploadedLogo(image) {
     bottom = Math.max(bottom, y + 1)
   }
   if (left >= right || top >= bottom) return null
-  // Soft edges need more sharpening than artwork with mostly solid ink.
-  if (width <= 260 && height <= 140) sharpenSmallLogo(pixels, 1.8 * translucent / visible)
   ctx.putImageData(pixels, 0, 0)
   function print(color) {
     const mark = document.createElement('canvas')
