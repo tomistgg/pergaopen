@@ -103,31 +103,37 @@ function drawBranches(ctx, edge, direction, centers) {
 }
 
 function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
-  const gradient = ctx.createLinearGradient(x, y, x + width, y)
-  gradient.addColorStop(0, '#087740')
+  const row = height / team.length
+  const tag = team[0].tag
+  const flagWidth = Math.round(row * 1.65)
+  const nameInset = flagWidth + 4
+  const green = '#087740'
+  const gradient = ctx.createLinearGradient(x + flagWidth, y, x + width, y)
+  gradient.addColorStop(0, green)
   gradient.addColorStop(1, '#075332')
   ctx.fillStyle = gradient
   ctx.beginPath()
   ctx.roundRect(x, y, width, height, 10)
   ctx.fill()
 
-  const row = height / team.length
-  const tag = team[0].tag
-  const flagWidth = 34
+  ctx.save()
+  ctx.clip()
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#fff'
   ctx.textAlign = 'left'
   team.forEach((player, index) => {
-    const middle = y + row * (index + 0.5)
-    paintFlag(ctx, flags.get(player.flag), x + 12, middle - 11, flagWidth, 22)
+    const top = y + Math.round(index * row)
+    const bottom = y + Math.round((index + 1) * row)
+    drawFlag(ctx, flags.get(player.flag), false, top, bottom - top, flagWidth, green, x)
+    ctx.fillStyle = '#fff'
     ctx.font = 'italic 700 32px "Roboto Condensed"'
-    ctx.fillText(player.family.toUpperCase(), x + 59, middle + 2, width - (tag ? 127 : 75))
+    ctx.fillText(player.family.toUpperCase(), x + nameInset, top + row / 2 + 2, width - nameInset - (tag ? 68 : 16))
   })
   if (tag) {
     ctx.textAlign = 'right'
     ctx.font = 'italic 500 23px "Roboto Condensed"'
     ctx.fillText('(' + tag + ')', x + width - 15, y + height / 2 + 1)
   }
+  ctx.restore()
 }
 
 async function makeOpeningDraw(matches) {
