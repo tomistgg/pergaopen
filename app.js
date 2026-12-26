@@ -265,6 +265,8 @@ async function editSponsors(card, selection, apply) {
     }
   }
   dialog.onclose = () => {
+    // A queued close event can arrive after the next image opens the same dialog.
+    if (dialog.open) return
     fields.replaceChildren()
     byId('sponsor-apply').onclick = null
     byId('sponsor-reset').onclick = null
