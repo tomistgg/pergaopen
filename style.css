@@ -339,13 +339,14 @@ a { text-decoration: none; }
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
+  width: 44px;
   height: 44px;
   font-size: 24px;
   font-weight: 500;
   line-height: 1;
   border-radius: 6px;
 }
+#practice .court-arrow { display: none; }
 #practice .delete-court:hover { background: #ffffff24; }
 #practice .delete-court:focus-visible { outline: 2px solid var(--selected); outline-offset: -3px; }
 #practice .clear-slot {
@@ -807,6 +808,16 @@ body:has(dialog[open]) { overflow: hidden; }
   }
   #practice table { --court-width: calc(100cqw - var(--time-width)); }
   #practice thead th + th { scroll-snap-align: start; }
+  #practice .court-arrow {
+    display: inline-block;
+    width: 34px;
+    height: 44px;
+    font-size: 24px;
+    line-height: 1;
+    vertical-align: middle;
+    touch-action: manipulation;
+  }
+  #practice .court-arrow:focus-visible { outline: 2px solid var(--selected); outline-offset: -3px; }
   #practice tbody th { font-size: 12px; }
   #practice input { padding-inline: 6px; }
   #practice td:has(.clear-slot) .practice-slot { padding-inline: 6px 34px; }

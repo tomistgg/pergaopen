@@ -334,6 +334,7 @@ function createPractice(venue, draws, legacyDate) {
   const logout = byId('practice-logout')
   const importButton = byId('import-practice')
   const add = byId('add-court')
+  const practice = byId('practice')
   const status = byId('practice-status')
   let day
   let stopWatching
@@ -487,13 +488,23 @@ function createPractice(venue, draws, legacyDate) {
     redraw()
   }
 
+  add.onclick = () => {
+    if (!token || !day?.courts) return
+    day.courts.push({ name: '', slots: {} })
+    save(day)
+    redraw()
+    const input = practice.querySelector('th:last-child input')
+    input.focus({ preventScroll: true })
+    input.scrollIntoView({ block: 'nearest', inline: 'end' })
+  }
+
   function redraw() {
     const labels = copy[lang]
     const target = day
     const courts = target.courts
     const editing = Boolean(token && courts)
     const saveDay = editing ? () => save(target) : null
-    const table = byId('practice').querySelector('table')
+    const table = practice.querySelector('table')
     if (byId('order-picker').open) byId('order-picker').close()
     login.hidden = Boolean(token)
     code.placeholder = labels.editCode
@@ -512,7 +523,7 @@ function createPractice(venue, draws, legacyDate) {
       redraw()
     }
     showStatus()
-    byId('practice').hidden = !courts?.length
+    practice.hidden = !courts?.length
     byId('empty').hidden = courts?.length !== 0
     byId('empty').textContent = editing ? labels.noCourts : labels.noSchedule
     if (!courts?.length) {
@@ -521,18 +532,27 @@ function createPractice(venue, draws, legacyDate) {
       return
     }
 
-    add.onclick = () => {
-      courts.push({ name: '', slots: {} })
-      saveDay()
-      redraw()
-      const input = table.querySelector('th:last-child input')
-      input.focus()
-      input.scrollIntoView({ block: 'nearest', inline: 'end' })
-    }
     const groups = editing ? practiceMatchGroups(venue, draws, target.date) : []
     table.style.setProperty('--court-count', courts.length)
     const time = element('th', '', labels.time)
     time.scope = 'col'
+    if (courts.length > 1) {
+      // On phones the sticky time column stays visible while courts scroll horizontally.
+      const arrow = (text, label, direction) => {
+        const button = element('button', 'court-arrow', text)
+        button.type = 'button'
+        button.setAttribute('aria-label', label)
+        button.onclick = () => {
+          const width = table.tHead.rows[0].cells[1].getBoundingClientRect().width
+          const index = Math.round(practice.scrollLeft / width)
+          const next = (index + direction + courts.length) % courts.length
+          practice.scrollTo({ left: next * width, behavior: 'smooth' })
+        }
+        return button
+      }
+      time.prepend(arrow('‹', labels.previous, -1))
+      time.append(arrow('›', labels.next, 1))
+    }
     const headers = courts.map((court, index) => {
       const header = element('th')
       header.scope = 'col'
@@ -601,7 +621,7 @@ function createPractice(venue, draws, legacyDate) {
       stopWatching?.()
       stopWatching = null
       code.value = ''
-      for (const node of [login, logout, importButton, add, status, byId('practice')]) node.hidden = true
+      for (const node of [login, logout, importButton, add, status, practice]) node.hidden = true
       return
     }
     if (!days.has(date)) {
