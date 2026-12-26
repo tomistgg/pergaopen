@@ -13,6 +13,7 @@
     previous: 'Cancha anterior', next: 'Cancha siguiente',
     noSponsors: 'No hay logos disponibles.',
     changeDay: 'Cambiar día', changePlayer: 'Cambiar jugadora',
+    resetOrder: 'Restablecer jugadoras y día',
     searchPlayer: 'Buscar jugadora', noPlayers: 'No se encontraron jugadoras.',
     editHelp: 'Tocá un nombre o el día para editar. Mantené presionada la foto para guardarla.',
     sponsors: 'Sponsors', reset: 'Restablecer', apply: 'Aplicar', all: 'Todos', none: 'Ninguno',
@@ -47,6 +48,7 @@
     previous: 'Previous court', next: 'Next court',
     noSponsors: 'No logos available.',
     changeDay: 'Change day', changePlayer: 'Change player',
+    resetOrder: 'Reset players and day',
     searchPlayer: 'Find a player', noPlayers: 'No players found.',
     editHelp: 'Tap a name or the day to edit. Press and hold the image to save it.',
     sponsors: 'Sponsors', reset: 'Reset', apply: 'Apply', all: 'All', none: 'None',
@@ -164,6 +166,16 @@ function saveLink(link, file, url) {
   }
 }
 
+function setOrderReset(button, card, change) {
+  button.hidden = !card.editor
+  if (!card.editor) return
+  button.textContent = copy[lang].reset
+  button.title = copy[lang].resetOrder
+  button.setAttribute('aria-label', copy[lang].resetOrder + ' · ' + card.title)
+  button.disabled = card.editor.fields.every(field => field.value === field.original)
+  button.onclick = () => change()
+}
+
 function showPreview(image, file, card, change) {
   const preview = byId('preview')
   const full = byId('full-card')
@@ -171,6 +183,7 @@ function showPreview(image, file, card, change) {
   full.alt = image.alt
   saveLink(byId('save-preview'), file, image.src)
   showOrderFields(full.parentElement, card, change)
+  setOrderReset(byId('reset-preview'), card, change)
   byId('save-help').textContent = card.editor ? copy[lang].editHelp : copy[lang].help
   byId('close-preview').setAttribute('aria-label', copy[lang].close)
   if (!preview.open) preview.showModal()
@@ -331,7 +344,11 @@ function renderCard(card) {
   edit.disabled = true
   edit.setAttribute('aria-label', copy[lang].sponsors + ' · ' + title)
   const save = element('a', 'save', copy[lang].loading)
-  actions.append(edit, save)
+  const reset = element('button', 'reset-order', copy[lang].reset)
+  reset.disabled = true
+  actions.append(edit)
+  if (card.editor) actions.append(reset)
+  actions.append(save)
   section.append(frame, actions)
 
   let selection
@@ -346,17 +363,19 @@ function renderCard(card) {
     preview.disabled = false
     preview.onclick = () => showPreview(image, file, card, change)
     showOrderFields(frame, card, change)
+    setOrderReset(reset, card, change)
     if (showing) showPreview(image, file, card, change)
     saveLink(save, file, url)
     edit.disabled = false
   }
 
   async function change(field, value) {
-    const previous = field.value
-    const full = byId('full-card')
-    field.value = value
+    const fields = field ? [field] : card.editor.fields
+    const previous = fields.map(item => item.value)
+    for (const item of fields) item.value = field ? value : item.original
+    const showing = byId('preview').open && byId('full-card').src === image.src
     section.inert = true
-    if (full.src === image.src) full.parentElement.inert = true
+    if (showing) byId('preview').inert = true
     try {
       const ctx = await card.createImage()
       paintSponsors(ctx, card, selection)
@@ -365,11 +384,11 @@ function renderCard(card) {
       card.editor.save()
       display(blob)
     } catch {
-      field.value = previous
+      fields.forEach((item, index) => { item.value = previous[index] })
       window.alert(copy[lang].error)
     } finally {
       section.inert = false
-      full.parentElement.inert = false
+      if (showing) byId('preview').inert = false
     }
   }
 
@@ -593,6 +612,7 @@ byId('preview').onclose = () => {
   if (byId('preview').open) return
   byId('full-card').removeAttribute('src')
   byId('preview').querySelectorAll('.order-field').forEach(button => button.remove())
+  byId('reset-preview').onclick = null
   byId('save-preview').onclick = null
   byId('save-preview').removeAttribute('href')
 }

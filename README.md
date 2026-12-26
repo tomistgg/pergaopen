@@ -4,7 +4,7 @@ Open `index.html` in a browser to view the Order of Play in Spanish or English. 
 
 ## Order of Play edits
 
-Tap a name on a court image or its preview to choose a player from the tournament's qualifying, singles and doubles entries. The image uses the chosen player's name and flag. Tap **DÍA** to choose a printed day from 1 to 9. **Reset** in the picker restores the original value for that field. Edits are saved locally for each court and date and carry through to the downloaded PNG. Tap elsewhere on the image to open its preview.
+Tap a name on a court image or its preview to choose a player from the tournament's qualifying, singles and doubles entries. The image uses the chosen player's name and flag. Tap **DÍA** to choose a printed day from 1 to 9. **Reset** in the picker restores the original value for that field. Use **Reset** on the court card or in its preview to restore all players, flags and the printed day while keeping your sponsor choices. Edits are saved locally for each court and date and carry through to the downloaded PNG. Tap elsewhere on the image to open its preview.
 
 ## Sponsor logos
 

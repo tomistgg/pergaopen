@@ -182,7 +182,7 @@ a { text-decoration: none; }
 #courts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
 #courts:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #courts.draws:has(> :only-child) { grid-template-columns: min(100%, 600px); justify-content: center; }
-.court { display: grid; gap: 8px; }
+.court { display: grid; gap: 8px; container-type: inline-size; }
 .poster-frame { position: relative; }
 .order-field {
   position: absolute;
@@ -204,7 +204,8 @@ a { text-decoration: none; }
   grid-template-columns: 1fr 1.45fr;
   gap: 8px;
 }
-.edit-sponsors, .editor-actions button {
+.card-actions:has(.reset-order) { grid-template-columns: auto auto minmax(0, 1fr); gap: 5px; }
+.edit-sponsors, .reset-order, .editor-actions button {
   min-height: 44px;
   padding: 8px;
   border: 1px solid #c2d7c6;
@@ -214,8 +215,8 @@ a { text-decoration: none; }
   font-weight: 750;
   font-size: 14px;
 }
-.edit-sponsors:enabled:hover, #sponsor-reset:hover { background: #e7f2e7; border-color: var(--green); }
-.edit-sponsors:disabled { opacity: .6; cursor: default; }
+.edit-sponsors:enabled:hover, .reset-order:enabled:hover, #sponsor-reset:hover { background: #e7f2e7; border-color: var(--green); }
+.edit-sponsors:disabled, .reset-order:disabled { opacity: .6; cursor: default; }
 .save {
   display: flex;
   align-items: center;
@@ -241,7 +242,8 @@ body:has(dialog[open]) { overflow: hidden; }
   max-height: 96dvh;
 }
 #preview::backdrop, #sponsor-editor::backdrop, #order-picker::backdrop { background: #031a10d9; }
-.preview-actions { display: flex; padding: 6px 12px; align-items: center; justify-content: space-between; }
+.preview-actions { display: flex; padding: 6px 12px; align-items: center; justify-content: space-between; gap: 5px; }
+#reset-preview { margin-left: auto; }
 #save-preview { background: var(--forest); color: white; padding-inline: 16px; }
 #close-preview { width: 44px; height: 44px; font-size: 30px; line-height: 1; }
 #full-card { display: block; width: 100%; height: auto; }
@@ -406,7 +408,10 @@ body:has(dialog[open]) { overflow: hidden; }
 
 @media (max-width: 850px) {
   .card-actions { gap: 5px; }
-  .card-actions .save, .edit-sponsors { font-size: 13px; padding-inline: 5px; gap: 4px; }
+  .card-actions .save, .edit-sponsors, .reset-order { font-size: 13px; padding-inline: 5px; gap: 4px; }
+  .preview-actions { padding-inline: 6px; }
+  #save-preview { font-size: 13px; padding-inline: 8px; gap: 4px; }
+  #close-preview { flex-shrink: 0; }
   .sponsor-options { grid-template-columns: 1fr; }
   .sponsor-option img { width: 62px; }
 }
@@ -494,6 +499,19 @@ body:has(dialog[open]) { overflow: hidden; }
   #official { font-size: 11px; }
 }
 
+@media (max-width: 350px), (max-height: 480px) {
+  #preview { min-width: min(96vw, 280px); }
+  #save-preview { font-size: 12px; padding-inline: 5px; white-space: nowrap; }
+  #close-preview { width: 36px; }
+  #save-preview:has(+ .reset-order:not([hidden]))::after { content: none; }
+}
+@container (max-width: 345px) {
+  .card-actions:has(.reset-order) > * { font-size: 12px; padding-inline: 3px; }
+  .card-actions:has(.reset-order) .save::after { content: none; }
+}
+@container (max-width: 260px) {
+  .card-actions:has(.reset-order) > * { font-size: 11px; padding-inline: 2px; }
+}
 @media (max-width: 350px) {
   #official { padding-inline: 6px; }
   #official::after { content: none; }
