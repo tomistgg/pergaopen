@@ -1,6 +1,11 @@
-const copy = {
+﻿const copy = {
   es: {
-    title: 'Orden de juego', dates: 'Día de juego', venues: 'Torneo',
+    title: 'Orden de juego', dates: 'Día de juego', postType: 'Tipo de publicación',
+    drawTitle: 'Cuadros', round: 'Ronda', discipline: 'Modalidad', doubles: 'Dobles',
+    drawRounds: { R16: 'Octavos', QF: 'Cuartos', SF: 'Semifinales' },
+    slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
+    slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
+    noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
     official: 'Programa oficial',
     pending: 'Orden de juego pendiente',
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
@@ -17,10 +22,14 @@ const copy = {
       start: '', before: 'No antes de', rest: 'Tras descanso, no antes de',
       next: 'A continuación', restTba: 'Tras descanso, hora por confirmar',
     },
-
   },
   en: {
-    title: 'Order of play', dates: 'Day of play', venues: 'Tournament',
+    title: 'Order of play', dates: 'Day of play', postType: 'Post type',
+    drawTitle: 'Draws', round: 'Round', discipline: 'Event', doubles: 'Doubles',
+    drawRounds: { R16: 'Round of 16', QF: 'Quarterfinals', SF: 'Semifinals' },
+    slides: ['Cover', 'Top half', 'Bottom half'],
+    slide: 'Image', prevSlide: 'Previous image', nextSlide: 'Next image',
+    noDraw: 'The draw is pending. Check the official ITF schedule.',
     official: 'Official schedule',
     pending: 'Order of play pending',
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
@@ -37,24 +46,33 @@ const copy = {
       start: '', before: 'Not before', rest: 'After rest, not before',
       next: 'Followed by', restTba: 'After rest, time TBA',
     },
-
   },
 }
 
 const byId = id => document.getElementById(id)
-// The ITF publishes a shared court order for some women's and men's events.
-const tournaments = schedule.filter(item => item.grades.startsWith('W')).map(item => ({
-  ...item,
-  grades: item.grades.split(' · ')[0],
-  days: item.days.map(sheet => ({
-    ...sheet,
-    courts: sheet.courts.map(court => ({
-      ...court,
-      matches: court.matches.filter(match => match.event.startsWith('W')),
-    })).filter(court => court.matches.length),
-  })),
-}))
-const start = new Date(tournaments[0].days[0].date)
+// A tournament's category determines priority, with city name breaking ties.
+function weeklyTournament(events) {
+  const candidates = events.filter(item => item.grades.startsWith('W'))
+  const category = item => parseInt(item.grades.slice(1), 10)
+  candidates.sort((a, b) => category(b) - category(a) || a.city.localeCompare(b.city, 'en'))
+  const item = candidates[0]
+  return {
+    ...item,
+    grades: item.grades.split(' · ')[0],
+    days: item.days.map(sheet => ({
+      ...sheet,
+      courts: sheet.courts.map(court => ({
+        ...court,
+        matches: court.matches.filter(match => match.event.startsWith('W')),
+      })).filter(court => court.matches.length),
+    })),
+  }
+}
+
+const venue = weeklyTournament(schedule)
+const rounds = ['R16', 'QF', 'SF']
+const draws = drawData[venue.source.split('/').at(-3)] || {}
+const start = new Date(venue.days[0].date)
 const week = Array.from({ length: 8 }, (_, offset) => new Date(Date.UTC(
   start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset,
 )))
@@ -62,7 +80,9 @@ const iso = date => date.toISOString().slice(0, 10)
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
 const params = new URLSearchParams(location.search)
 let lang = params.get('lang') === 'en' ? 'en' : 'es'
-let venue = tournaments.find(item => item.city === params.get('venue')) || tournaments[0]
+let type = params.get('type') === 'draws' ? 'draws' : 'order'
+let round = rounds.includes(params.get('round')) ? params.get('round') : rounds.findLast(key => draws[key]) || 'R16'
+let discipline = params.get('discipline') === 'D' ? 'D' : 'S'
 let day = week.find(date => iso(date) === params.get('date')) ||
   week.find(date => iso(date) === today) || week.at(-1)
 let courtIndex = 0
@@ -134,23 +154,20 @@ function showPreview(image, file) {
   preview.showModal()
 }
 
-function renderCourt(court) {
+function renderCard(title, alt, filename, createImage) {
   const section = element('section', 'court')
   const image = element('img', 'poster')
-  image.alt = description(court)
+  image.alt = alt
   image.width = 1080
   image.height = 1350
   const preview = element('button', 'open-card')
   preview.disabled = true
-  preview.setAttribute('aria-label', courtName(court.name))
+  preview.setAttribute('aria-label', title)
   preview.append(image)
   const save = element('a', 'save', copy[lang].loading)
   section.append(preview, save)
 
-  const dayNumber = week.indexOf(day) + 1
-  const filename = ['pergaopen', iso(day), venue.city, courtName(court.name)]
-    .join('-').toLowerCase().replaceAll(' ', '-') + '.png'
-  makePoster(court, dayNumber).then(blob => {
+  createImage().then(blob => {
     if (!section.isConnected) return
     const file = new File([blob], filename, { type: blob.type })
     const url = URL.createObjectURL(file)
@@ -172,67 +189,62 @@ function selectCourt(index) {
   Array.from(deck.children).forEach((court, i) => court.classList.toggle('selected', i === courtIndex))
 }
 
-function renderSchedule() {
-  const labels = copy[lang]
+function orderCards() {
   const sheet = sheetFor(day)
-  const courts = sheet?.courts || []
   byId('official').href = sheet?.pdf || venue.source
+  return (sheet?.courts || []).map(court => {
+    const title = courtName(court.name)
+    const filename = ['pergaopen', iso(day), venue.city, title].join('-').toLowerCase().replaceAll(' ', '-') + '.png'
+    return { title, alt: description(court), filename, createImage: () => makePoster(court, week.indexOf(day) + 1) }
+  })
+}
+
+function drawCards() {
+  const labels = copy[lang]
+  const matches = draws[round]?.[discipline]
+  const templates = drawArt[round + '-' + discipline]
+  byId('official').href = venue.source.replace('order-of-play/', 'draws-and-results/')
+  if (!matches || !templates) return []
+  const event = discipline === 'S' ? 'Singles' : labels.doubles
+  const heading = [venue.city, event, labels.drawRounds[round]].join(' · ')
+  const half = matches.length / 2
+  const pages = [[], matches.slice(0, half), matches.slice(half)]
+  return templates.map((template, index) => {
+    const title = labels.slides[index]
+    const pairings = pages[index].map(match => match.map(team => team.map(p => p.name).join(' / ')).join(' vs '))
+    const alt = [heading, title, ...pairings].join('. ')
+    const filename = ['pergaopen', venue.city, round, discipline, index + 1].join('-').toLowerCase() + '.png'
+    return { title, alt, filename, createImage: () => makeDrawPoster(template, pages[index]) }
+  })
+}
+
+function renderCards(cards) {
+  const labels = copy[lang]
+  const isDraw = type === 'draws'
   byId('official').textContent = labels.official
-  byId('empty').hidden = Boolean(sheet)
-  byId('empty').textContent = labels.missing
-  byId('pager').hidden = courts.length < 2
-  byId('previous').setAttribute('aria-label', labels.previous)
-  byId('next').setAttribute('aria-label', labels.next)
-  byId('court-choice').setAttribute('aria-label', labels.court)
-  byId('court-choice').replaceChildren(...courts.map(court => new Option(courtName(court.name))))
+  byId('empty').hidden = cards.length > 0
+  byId('empty').textContent = isDraw ? labels.noDraw : labels.missing
+  byId('pager').hidden = cards.length < 2
+  byId('previous').setAttribute('aria-label', isDraw ? labels.prevSlide : labels.previous)
+  byId('next').setAttribute('aria-label', isDraw ? labels.nextSlide : labels.next)
+  byId('court-choice').setAttribute('aria-label', isDraw ? labels.slide : labels.court)
+  byId('court-choice').replaceChildren(...cards.map(card => new Option(card.title)))
   const deck = byId('courts')
+  deck.classList.toggle('draws', isDraw)
   for (const url of cardUrls) URL.revokeObjectURL(url)
   cardUrls.clear()
-  deck.replaceChildren(...courts.map(renderCourt))
-  if (courts.length) selectCourt(courtIndex)
+  deck.replaceChildren(...cards.map(card => renderCard(card.title, card.alt, card.filename, card.createImage)))
+  if (cards.length) selectCourt(courtIndex)
 }
-
-const picker = byId('venues')
-const options = byId('venue-options')
-
-function venueLabel(item) {
-  const flag = element('img', 'venue-flag')
-  flag.alt = ''
-  flag.src = 'assets/flags/' + item.flag + '.png'
-  return [flag, element('span', '', item.city + ' · ' + item.grades)]
-}
-
-function toggleVenues(open) {
-  options.hidden = !open
-  picker.setAttribute('aria-expanded', open)
-}
-
-picker.onclick = () => toggleVenues(options.hidden)
-document.addEventListener('pointerdown', event => {
-  if (!options.hidden && !picker.parentElement.contains(event.target)) toggleVenues(false)
-})
-picker.parentElement.addEventListener('focusout', event => {
-  if (event.relatedTarget && !picker.parentElement.contains(event.relatedTarget)) toggleVenues(false)
-})
-picker.parentElement.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !options.hidden) {
-    toggleVenues(false)
-    picker.focus()
-  }
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-  event.preventDefault()
-  const step = event.key === 'ArrowDown' ? 1 : -1
-  const choices = Array.from(options.children)
-  const index = event.target === picker ? tournaments.indexOf(venue) : choices.indexOf(event.target) + step
-  toggleVenues(true)
-  choices[(index + choices.length) % choices.length].focus()
-})
 
 function render() {
   const labels = copy[lang]
   document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en-GB'
-  document.title = labels.title + ' · Pergamino Open'
-  document.querySelector('main').setAttribute('aria-label', labels.title)
+  byId('post-type').setAttribute('aria-label', labels.postType)
+  byId('tournament-flag').src = 'assets/flags/' + venue.flag + '.png'
+  byId('tournament').querySelector('span').textContent = venue.city + ' · ' + venue.grades
+  byId('discipline').setAttribute('aria-label', labels.discipline)
+  byId('discipline').lastElementChild.textContent = labels.doubles
 
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', button.dataset.lang === lang)
@@ -250,33 +262,40 @@ function render() {
     return button
   }))
 
-  options.setAttribute('aria-label', labels.venues)
-  options.replaceChildren(...tournaments.map(item => {
-    const option = element('button')
-    option.type = 'button'
-    option.append(...venueLabel(item))
-    option.onclick = () => {
-      toggleVenues(false)
-      picker.focus()
-      if (item === venue) return
-      venue = item
+  byId('rounds').setAttribute('aria-label', labels.round)
+  byId('rounds').replaceChildren(...rounds.map(key => {
+    const button = element('button', '', labels.drawRounds[key])
+    button.disabled = !draws[key]
+    button.onclick = () => {
+      round = key
       courtIndex = 0
       updateSelection()
     }
-    return option
+    return button
   }))
   updateSelection()
 }
 
 function updateSelection() {
   const labels = copy[lang]
+  const isDraw = type === 'draws'
+  const title = isDraw ? labels.drawTitle : labels.title
+  document.title = title + ' · Pergamino Open'
+  document.querySelector('main').setAttribute('aria-label', title)
+  byId('post-type').value = type
+  byId('dates').hidden = isDraw
+  byId('rounds').hidden = !isDraw
+  byId('discipline').hidden = !isDraw
   const availableDates = week.filter(sheetFor)
   if (!availableDates.includes(day)) day = availableDates.at(-1) || day
-  picker.replaceChildren(...venueLabel(venue))
-  picker.setAttribute('aria-label', labels.venues + ' · ' + venue.city + ' · ' + venue.grades)
-  Array.from(options.children).forEach((option, i) => {
-    option.setAttribute('aria-pressed', tournaments[i] === venue)
+  if (draws[round] && !draws[round][discipline]) discipline = 'S'
+  Array.from(byId('rounds').children).forEach((button, index) => {
+    button.setAttribute('aria-pressed', round === rounds[index])
   })
+  for (const button of byId('discipline').children) {
+    button.disabled = !draws[round]?.[button.dataset.discipline]
+    button.setAttribute('aria-pressed', button.dataset.discipline === discipline)
+  }
   Array.from(byId('dates').children).forEach((button, index) => {
     const date = week[index]
     const available = availableDates.includes(date)
@@ -286,15 +305,27 @@ function updateSelection() {
     const label = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
     button.setAttribute('aria-label', available ? label : label + ' · ' + labels.pending)
   })
-  const query = new URLSearchParams({ date: iso(day), venue: venue.city, lang })
+  const query = new URLSearchParams(isDraw ? { type, round, discipline, lang } : { type, date: iso(day), lang })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
-  renderSchedule()
+  renderCards(isDraw ? drawCards() : orderCards())
 }
 
 for (const button of document.querySelectorAll('[data-lang]')) {
   button.onclick = () => {
     lang = button.dataset.lang
     render()
+  }
+}
+byId('post-type').onchange = event => {
+  type = event.target.value
+  courtIndex = 0
+  updateSelection()
+}
+for (const button of byId('discipline').children) {
+  button.onclick = () => {
+    discipline = button.dataset.discipline
+    courtIndex = 0
+    updateSelection()
   }
 }
 byId('close-preview').onclick = () => byId('preview').close()

@@ -1,4 +1,4 @@
-@font-face {
+﻿@font-face {
   font-family: "Roboto Condensed";
   font-weight: 100 900;
   font-style: italic;
@@ -44,7 +44,17 @@ a { text-decoration: none; }
 
 .masthead { background: white; }
 .masthead .wrap { display: flex; align-items: center; gap: 24px; min-height: 84px; }
-.logo { display: block; margin-right: auto; }
+.logo { display: block; }
+#tournament {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  color: var(--forest);
+  font-weight: 750;
+  white-space: nowrap;
+}
+#tournament-flag { border-radius: 2px; box-shadow: 0 0 0 1px #132d211a; }
 .instagram, .languages { display: flex; align-items: center; gap: 8px; }
 .instagram { color: var(--forest); font-size: 15px; font-weight: 700; }
 .instagram:hover { color: var(--green); }
@@ -65,7 +75,7 @@ a { text-decoration: none; }
 .languages button[aria-pressed="true"] { color: white; background: var(--forest); }
 
 .schedule { padding: 24px 0 48px; }
-#dates {
+.choices {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -73,7 +83,7 @@ a { text-decoration: none; }
   border-radius: 12px;
   box-shadow: 0 4px 16px #0e3c2012, 0 1px 3px #0e3c201a;
 }
-#dates button {
+.choices button {
   position: relative;
   display: grid;
   justify-items: center;
@@ -82,7 +92,7 @@ a { text-decoration: none; }
   height: 56px;
   border-radius: 10px;
 }
-#dates button + button::before {
+.choices button + button::before {
   content: "";
   position: absolute;
   left: 0;
@@ -91,75 +101,65 @@ a { text-decoration: none; }
   width: 1px;
   background: var(--line);
 }
-#dates button:is([aria-pressed="true"], :enabled:hover)::before,
-#dates button:is([aria-pressed="true"], :enabled:hover) + button::before { display: none; }
-#dates span { color: var(--muted); font-size: 12px; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; }
-#dates strong { font-size: 26px; line-height: 1; font-weight: 800; }
-#dates button:enabled:hover, .languages button:hover { background: #e8f3e8; color: var(--forest); }
-#dates button[aria-pressed="true"] { background: var(--yellow); color: var(--forest); }
-#dates button[aria-pressed="true"] span { color: var(--forest); }
+.choices button:is([aria-pressed="true"], :enabled:hover)::before,
+.choices button:is([aria-pressed="true"], :enabled:hover) + button::before { display: none; }
+.choices span { color: var(--muted); font-size: 12px; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; }
+.choices strong { font-size: 26px; line-height: 1; font-weight: 800; }
+.choices button:enabled:hover, .languages button:hover { background: #e8f3e8; color: var(--forest); }
+.choices button[aria-pressed="true"] { background: var(--yellow); color: var(--forest); }
+.choices button[aria-pressed="true"] span { color: var(--forest); }
 
-#dates button:disabled {
+.choices button:disabled {
   background: #e9ede9;
   color: #78827b;
   cursor: default;
 }
-#dates button:disabled span { color: inherit; }
+.choices button:disabled span { color: inherit; }
 
-.venue-picker {
-  position: relative;
-  width: 220px;
-  color: var(--forest);
-  font-size: 16px;
-  font-weight: 750;
-}
-.venue-picker button {
-  display: flex;
-  align-items: center;
-  gap: 11px;
+#rounds button { font-size: 16px; font-weight: 750; }
+.type-picker { position: relative; width: 200px; color: var(--forest); }
+#post-type {
+  appearance: none;
   width: 100%;
-  padding: 11px 14px;
-  white-space: nowrap;
-  text-align: left;
-}
-.venue-flag {
-  width: 26px;
-  height: 18px;
-  flex-shrink: 0;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px #132d211a;
-}
-#venues, #venue-options {
   border: 1px solid #c2d7c6;
   border-radius: 8px;
   background: white;
+  padding: 11px 38px 11px 14px;
+  font-size: 16px;
+  font-weight: 750;
 }
-#venues { padding-right: 42px; }
-#venues:hover, #venues[aria-expanded="true"] { border-color: var(--green); }
-#venue-options {
-  position: absolute;
-  z-index: 1;
-  top: calc(100% + 5px);
-  width: 100%;
-  box-shadow: 0 5px 16px #0e3c2026;
-  padding: 4px;
-}
-#venue-options button { border-radius: 5px; padding-inline: 10px; }
-#venue-options button[aria-pressed="true"] { background: #e7f2e7; }
-#venue-options button:hover, #venue-options button:focus-visible { background: #d7ecdc; }
-#venue-options button:focus-visible { outline-offset: -2px; }
-#venues::after {
+#post-type:hover { border-color: var(--green); }
+.type-picker::after {
   content: "";
   position: absolute;
   right: 17px;
+  top: 50%;
   width: 8px;
   height: 8px;
   border-right: 2px solid;
   border-bottom: 2px solid;
-  transform: translateY(-2px) rotate(45deg);
+  transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
-#venues[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+#discipline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: #e6ede7;
+  border-radius: 8px;
+}
+#discipline button {
+  min-height: 36px;
+  padding-inline: 16px;
+  border-radius: 6px;
+  font-weight: 750;
+  font-size: 14px;
+  color: var(--forest);
+}
+#discipline button[aria-pressed="true"] { color: white; background: var(--forest); }
+#discipline button:disabled { color: #78827b; cursor: default; }
+#discipline button[aria-pressed="false"]:enabled:hover { background: #d3e4d7; }
 
 .summary { display: flex; align-items: center; gap: 16px; padding: 22px 0 18px; }
 #official {
@@ -216,27 +216,31 @@ body:has(dialog[open]) { overflow: hidden; }
 #full-card { display: block; width: 100%; height: auto; }
 #save-help { font-size: 13px; padding: 12px; color: var(--muted); text-align: center; }
 
-@media (max-width: 840px) {
-  #courts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 651px) and (max-width: 840px) {
+  #courts:not(.draws) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #courts.draws { gap: 8px; }
 }
 
 @media (max-width: 650px) {
   .masthead .wrap { min-height: 68px; gap: 12px; }
   .logo { width: 58px; height: 58px; }
-  .instagram { font-size: 13px; gap: 6px; }
+  #tournament { font-size: 14px; gap: 7px; }
+  #tournament-flag { width: 21px; height: 14px; }
+  .instagram { font-size: 0; gap: 0; }
   .languages { padding-left: 10px; }
   .languages button { padding: 7px 8px; font-size: 12px; }
   .schedule { padding-top: 16px; }
-  #dates { border-radius: 8px; }
-  #dates button { height: 48px; border-radius: 7px; }
-  #dates span { font-size: 10px; letter-spacing: .03em; }
-  #dates strong { font-size: 21px; }
-  .summary { gap: 8px; padding: 16px 0 14px; }
-  .venue-picker { flex: 1; min-width: 0; font-size: 14px; }
-  .venue-picker button { min-height: 44px; padding: 8px 10px; gap: 8px; }
-  .venue-flag { width: 22px; height: 15px; }
-  #venues { padding-right: 28px; }
-  #venues::after { right: 12px; width: 7px; height: 7px; }
+  .choices { border-radius: 8px; }
+  .choices button { height: 48px; border-radius: 7px; }
+  .choices span { font-size: 10px; letter-spacing: .03em; }
+  .choices strong { font-size: 21px; }
+  #rounds button { font-size: 13px; }
+  .summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; padding: 16px 0 14px; }
+  .type-picker { width: 100%; }
+  #post-type { min-height: 44px; font-size: 14px; padding: 8px 29px 8px 12px; }
+  .type-picker::after { right: 12px; width: 7px; height: 7px; }
+  #discipline { grid-row: 2; grid-column: 1 / -1; }
+  #discipline button { flex: 1; }
   #official { min-height: 44px; }
   #official { padding: 8px 9px; gap: 4px; font-size: 12px; white-space: nowrap; }
   #courts, #courts:has(> :nth-child(2):last-child) { display: block; }
@@ -259,9 +263,9 @@ body:has(dialog[open]) { overflow: hidden; }
 
 @media (max-width: 390px) {
   .wrap { width: 94%; }
-  .venue-picker { font-size: 12px; }
-  .venue-flag { width: 18px; height: 12px; }
-  #venues::after { right: 9px; }
+  #tournament { font-size: 13px; }
+  #post-type { font-size: 13px; }
+  #rounds button { font-size: 12px; }
   #official { font-size: 11px; }
 }
 

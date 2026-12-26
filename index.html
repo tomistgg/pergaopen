@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es-AR">
 <head>
   <meta charset="utf-8">
@@ -9,13 +9,17 @@
   <script defer src="schedule.js"></script>
   <script defer src="assets/poster-art.js"></script>
   <script defer src="poster.js"></script>
+  <script defer src="draw-data.js"></script>
+  <script defer src="assets/draw-art.js"></script>
+  <script defer src="draw-posters.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="wrap">
       <img class="logo" src="assets/pergamino-open.jpg" alt="Pergamino Open" width="72" height="72">
-      <a class="instagram" href="https://www.instagram.com/pergaopen/" target="_blank" rel="noopener">
+      <span id="tournament"><img id="tournament-flag" alt="" width="24" height="16"><span></span></span>
+      <a class="instagram" aria-label="Instagram @pergaopen" href="https://www.instagram.com/pergaopen/" target="_blank" rel="noopener">
         <span class="camera" aria-hidden="true"></span>@pergaopen
       </a>
       <div class="languages">
@@ -27,11 +31,18 @@
 
   <main aria-label="Orden de juego">
     <div class="wrap schedule">
-      <nav id="dates"></nav>
+      <nav id="dates" class="choices"></nav>
+      <nav id="rounds" class="choices" hidden></nav>
       <div class="summary">
-        <div class="venue-picker">
-          <button type="button" id="venues" aria-expanded="false" aria-controls="venue-options"></button>
-          <div id="venue-options" role="group" hidden></div>
+        <div class="type-picker">
+          <select id="post-type" lang="en">
+            <option value="order">Order of Play</option>
+            <option value="draws">Draws</option>
+          </select>
+        </div>
+        <div id="discipline" role="group" hidden>
+          <button type="button" data-discipline="S">Singles</button>
+          <button type="button" data-discipline="D">Dobles</button>
         </div>
         <a id="official" target="_blank" rel="noopener"></a>
       </div>

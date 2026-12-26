@@ -1,16 +1,22 @@
-# Pergamino Open
+﻿# Pergamino Open
 
-Open `index.html` in a browser to view the Order of Play in Spanish or English. The schedules, fonts and artwork are local. Each court is rendered as a 1080 × 1350 PNG. Tap a court to preview it, then use **Guardar imagen** or **Save image**. On a phone that supports file sharing, select the option to save to Photos. You can also press and hold the image in the preview. Other browsers download the PNG. When served over HTTP, the date, venue and language are included in the page URL.
+Open `index.html` in a browser to view the Order of Play in Spanish or English. The schedules, fonts and artwork are local. Choose **Order of Play** or **Draws**. Each court or draw slide is rendered as a 1080 × 1350 PNG. Tap an image to preview it, then use **Guardar imagen** or **Save image**. On a phone that supports file sharing, select the option to save to Photos. You can also press and hold the image in the preview. Other browsers download the PNG. When served over HTTP, the selected post type, date or round, and language are included in the page URL.
 
 ## 20–27 December 2026
 
-`schedule.js` contains the published daily sheets as of 26 December, including the 20 December qualifying rounds. The page links to each official sheet and uses the tournament page for days still pending. Times are local to the venue. The tournament picker and cards show women's singles, qualifying and doubles. For Antalya and Monastir, the official ITF links open the combined court schedules.
+`schedule.js` contains the published daily sheets as of 26 December, including the 20 December qualifying rounds. The page links to each official sheet and uses the tournament page for days still pending. Times are local to the venue. The site selects the highest women's ITF category in the week's schedule. Equal categories are sorted alphabetically by city. This week the selected tournament is **Pune W35**. The cards cover singles, qualifying and doubles.
 
 - [Pune W35](https://www.world.tennis/en/tournament/w35-pune/ind/2026/w-itf-ind-2026-021/order-of-play/)
-- [Antalya W15](https://www.world.tennis/en/tournament/w15-antalya/tur/2026/w-itf-tur-2026-034/order-of-play/)
-- [Monastir W15](https://www.world.tennis/en/tournament/w15-monastir/tun/2026/w-itf-tun-2026-047/order-of-play/)
+- [Pune W35 draws and results](https://www.world.tennis/en/tournament/w35-pune/ind/2026/w-itf-ind-2026-021/draws-and-results/)
 
-The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available player rankings and the 21 December Pune sheet. The ITF supplied the other 20 daily sheets shown on the site.
+The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available player rankings and the 21 December Pune sheet. The ITF supplied the other six daily sheets shown on the site.
+
+## Draw graphics
+
+`draw-data.js` stores the official matchups in bracket order by tournament key, round and discipline. `draw-posters.js` uses the original covers and sponsor artwork in `assets/draw-art.js`, adding names and flags for each half of the draw. Each set has three images in posting order.
+
+- Singles [round of 16](https://www.instagram.com/p/DbZZUdpEePo/?img_index=2), [quarterfinals](https://www.instagram.com/p/DbboALxERh5/?img_index=1) and [semifinals](https://www.instagram.com/p/DbeUDk1EaMe/?img_index=1)
+- Doubles [quarterfinals](https://www.instagram.com/p/DbZTS_QkQ79/?img_index=2) and [semifinals](https://www.instagram.com/p/Dbb0I9ikVsS/?img_index=1)
 
 ## Court graphics
 

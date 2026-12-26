@@ -1,4 +1,4 @@
-// The artwork sheets contain the original header, court sponsors, paper and lettering.
+﻿// The artwork sheets contain the original header, court sponsors, paper and lettering.
 // Keeping them local also allows a browser to export the card when opened from disk.
 const artworkImages = new Map()
 
@@ -126,8 +126,8 @@ function rowPositions(count, dayNumber) {
   }))
 }
 
-function drawFlag(ctx, image, right, y, height, width, green) {
-  const x = right ? 1045 - width : 30
+function drawFlag(ctx, image, right, y, height, width, green, edge = right ? 1045 : 30) {
+  const x = right ? edge - width : edge
   ctx.globalAlpha = 0.68
   ctx.drawImage(image, x, y, width, height)
   ctx.globalAlpha = 1
@@ -195,14 +195,28 @@ function drawCourtName(ctx, art, name, layout, top, scale) {
   ctx.fillText(text, 1051, top - 7 * scale, 350)
 }
 
-async function makePoster(court, dayNumber) {
-  const art = await loadPosterArt()
-  const codes = new Set(court.matches.flatMap(match => match.teams.flat().map(player => player.flag)))
-  const flags = new Map(await Promise.all([...codes].map(async code => [code, await loadImage(posterArt.flags[code])])))
+async function playerFlags(players) {
+  const codes = new Set(players.map(player => player.flag))
+  return new Map(await Promise.all([...codes].map(async code => [code, await loadImage(posterArt.flags[code])])))
+}
+
+function posterCanvas() {
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
-  const ctx = canvas.getContext('2d')
+  return canvas.getContext('2d')
+}
+
+function exportPoster(ctx) {
+  return new Promise((resolve, reject) => {
+    ctx.canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Image export failed')), 'image/png')
+  })
+}
+
+async function makePoster(court, dayNumber) {
+  const art = await loadPosterArt()
+  const flags = await playerFlags(court.matches.flatMap(match => match.teams.flat()))
+  const ctx = posterCanvas()
   const rows = rowPositions(court.matches.length, dayNumber)
   const last = rows.at(-1)
   const layout = courtLayout(court.name)
@@ -221,7 +235,5 @@ async function makePoster(court, dayNumber) {
     const size = height * 0.60
     ctx.drawImage(art.versus, 538 - size * 0.53, top + (height - size) / 2, size * 1.06, size)
   })
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Image export failed')), 'image/png')
-  })
+  return exportPoster(ctx)
 }
