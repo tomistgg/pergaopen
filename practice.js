@@ -68,20 +68,71 @@ function choosePracticeMatch(groups, select) {
   showPicker(labels.match, choices)
 }
 
-function chooseParticipant(players, index, anchor, select) {
+const trainingCoaches = ['COACH 1', 'COACH 2']
+
+function trainingParticipants(players) {
+  // Earlier entries used four fixed positions and the same COACH label for both coaches.
+  let coach = 0
+  return players.filter(Boolean).map(key => key === 'COACH' ? trainingCoaches[coach++] : key).filter(Boolean)
+}
+
+function chooseTraining(initial, select, changeActivity) {
   const labels = copy[lang]
-  const options = [pickerChoice('COACH', () => select('COACH'))]
-  options[0].setAttribute('aria-pressed', players[index] === 'COACH')
-  for (const [key, player] of roster) {
-    const button = pickerChoice(player.name, () => select(key))
-    button.prepend(playerFlag(player.flag))
-    button.setAttribute('aria-pressed', players[index] === key)
-    button.disabled = players.includes(key) && players[index] !== key
+  const selected = new Set(initial)
+  const options = []
+  const count = element('span', 'training-count')
+  count.setAttribute('role', 'status')
+
+  function update() {
+    const players = [...selected].filter(key => roster.has(key)).length
+    count.textContent = players + '/4 ' + labels.players
+    byId('picker-apply').disabled = !selected.size
+    for (const button of options) {
+      const key = button.dataset.participant
+      button.setAttribute('aria-pressed', selected.has(key))
+      button.disabled = players >= 4 && roster.has(key) && !selected.has(key)
+    }
+  }
+
+  function addOption(key, player) {
+    const button = element('button', 'picker-choice training-option', player?.name || key)
+    button.type = 'button'
+    button.dataset.participant = key
+    if (player) button.prepend(playerFlag(player.flag))
+    button.onclick = () => {
+      if (selected.has(key)) selected.delete(key)
+      else selected.add(key)
+      update()
+    }
     options.push(button)
   }
-  const count = players.filter(Boolean).length
-  const action = players[index] && count > 2 ? { label: labels.remove, run: () => select(null) } : null
-  showPicker(labels.training, options, { searchable: true, action, anchor })
+
+  for (const coach of trainingCoaches) addOption(coach)
+  // Keep the current group at the top when reopening a training session.
+  for (const key of selected) {
+    if (roster.has(key)) addOption(key, roster.get(key))
+  }
+  for (const [key, player] of roster) {
+    if (!selected.has(key)) addOption(key, player)
+  }
+  showPicker(labels.training, options, {
+    searchable: true,
+    action: changeActivity && { label: labels.changeActivity, run: changeActivity },
+    apply: () => select({ type: 'training', players: [...selected] }),
+  })
+  byId('picker-title').append(count)
+  update()
+}
+
+function trainingLabel(players) {
+  const list = element('span', 'training-list')
+  for (const key of players) {
+    const player = roster.get(key)
+    const person = element('span', 'training-person', player?.name || key)
+    if (player) person.prepend(playerFlag(player.flag))
+    list.append(person)
+  }
+  return list
 }
 
 function practiceCell(court, courtIndex, start, interval, groups, save) {
@@ -91,89 +142,66 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
   const stored = () => court.slots[start]
 
   function commit(value) {
-    delete court.drafts[start]
     if (value) court.slots[start] = value
     else delete court.slots[start]
     save()
     render(value)
   }
 
+  function editTraining() {
+    const entry = stored()
+    const players = entry?.type === 'training' ? entry.players : []
+    chooseTraining(players, commit, entry ? chooseActivity : null)
+  }
+
   function chooseActivity() {
     const options = [
       pickerChoice(labels.match, () => choosePracticeMatch(groups, commit)),
-      pickerChoice(labels.training, () => {
-        if (stored()?.type === 'training' || court.drafts[start]) return
-        court.drafts[start] = { type: 'training', players: Array(4).fill(null) }
-        render(court.drafts[start])
-      }),
+      pickerChoice(labels.training, editTraining),
       pickerChoice(labels.maintenance, () => commit({ type: 'maintenance' })),
     ]
     const action = stored() ? { label: labels.clearCell, run: () => commit(null) } : null
     showPicker(title(), options, { action })
   }
 
-  function renderTraining(players) {
-    const count = players.filter(Boolean).length
-    const bar = element('div', 'training-bar')
-    const activity = element('button', '', labels.training)
-    activity.onclick = chooseActivity
-    bar.append(activity)
-    if (count < 2) {
-      bar.append(element('span', '', '2–4'))
-      const cancel = element('button', '', labels.cancel)
-      cancel.onclick = () => {
-        delete court.drafts[start]
-        render(stored())
-      }
-      bar.append(cancel)
-    }
-    const grid = element('div', 'training-grid')
-    players.forEach((key, index) => {
-      const player = roster.get(key)
-      const button = element('button', 'training-position', player?.name || key || '+')
-      if (player) button.prepend(playerFlag(player.flag))
-      button.setAttribute('aria-label', title() + ' · ' + (index + 1) + ' · ' + (player?.name || key || labels.training))
-      button.onclick = () => chooseParticipant(players, index, button, value => {
-        const next = players.slice()
-        next[index] = value
-        const training = { type: 'training', players: next }
-        if (next.filter(Boolean).length >= 2) commit(training)
-        else {
-          court.drafts[start] = training
-          render(training)
-        }
-      })
-      grid.append(button)
-    })
-    cell.replaceChildren(bar, grid)
+  function open() {
+    if (stored()?.type === 'training') editTraining()
+    else chooseActivity()
   }
 
   function render(value) {
-    if (value?.type === 'training') {
-      renderTraining(value.players)
-      return
-    }
     const button = element('button', 'practice-slot')
-    button.onclick = chooseActivity
+    button.onclick = open
     if (value?.type === 'maintenance') {
       button.classList.add('maintenance')
       button.textContent = labels.maintenance
     } else if (value?.type === 'match') {
       button.append(practiceMatchLabel(value.teams))
+    } else if (value?.type === 'training') {
+      button.classList.add('training')
+      button.append(element('span', 'training-title', labels.training), trainingLabel(value.players))
     }
-    button.setAttribute('aria-label', [title(), button.textContent].filter(Boolean).join(' · '))
+    const contents = value?.type === 'training'
+      ? [labels.training, ...value.players.map(key => roster.get(key)?.name || key)]
+      : [button.textContent]
+    button.setAttribute('aria-label', [title(), ...contents].filter(Boolean).join(' · '))
     cell.replaceChildren(button)
   }
   cell.onclick = event => {
-    if (event.target === cell) chooseActivity()
+    if (event.target === cell) open()
   }
-  render(court.drafts[start] || stored())
+  render(stored())
   return cell
 }
 
 function createPractice(venue, draws) {
   const key = ['pergaopen', venue.source, 'practice'].join('/')
-  const newCourt = (name = '', slots = {}) => ({ name, slots, drafts: {} })
+  function newCourt(name = '', slots = {}) {
+    for (const slot of Object.values(slots)) {
+      if (slot.type === 'training') slot.players = trainingParticipants(slot.players)
+    }
+    return { name, slots }
+  }
   let courts = [newCourt()]
   try {
     const saved = JSON.parse(localStorage.getItem(key))
@@ -188,8 +216,7 @@ function createPractice(venue, draws) {
 
   function save() {
     try {
-      const data = courts.map(({ name, slots }) => ({ name, slots }))
-      localStorage.setItem(key, JSON.stringify(data))
+      localStorage.setItem(key, JSON.stringify(courts))
     } catch {
       // Keep the current table in memory.
     }
@@ -234,7 +261,7 @@ function createPractice(venue, draws) {
         save()
       }
       remove.onclick = () => {
-        const occupied = Object.keys(court.slots).length || Object.keys(court.drafts).length
+        const occupied = Object.keys(court.slots).length
         if (occupied && !window.confirm(labels.confirmDeleteCourt(name()))) return
         courts.splice(index, 1)
         save()

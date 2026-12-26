@@ -119,7 +119,7 @@ function pickerChoice(text, select) {
   return button
 }
 
-function showPicker(title, options, { searchable = false, day = false, action, anchor } = {}) {
+function showPicker(title, options, { searchable = false, day = false, action, apply } = {}) {
   const labels = copy[lang]
   const dialog = byId('order-picker')
   const choices = byId('picker-choices')
@@ -131,12 +131,20 @@ function showPicker(title, options, { searchable = false, day = false, action, a
     if (event.target === dialog) dialog.close()
   }
   const reset = byId('picker-reset')
-  reset.parentElement.hidden = !action
+  reset.parentElement.hidden = !action && !apply
+  reset.hidden = !action
   reset.textContent = action?.label || ''
   reset.disabled = action?.disabled || false
   reset.onclick = action ? () => {
     dialog.close()
     action.run()
+  } : null
+  const applyButton = byId('picker-apply')
+  applyButton.hidden = !apply
+  applyButton.textContent = labels.apply
+  applyButton.onclick = apply ? () => {
+    dialog.close()
+    apply()
   } : null
   search.hidden = !searchable
   search.value = ''
@@ -152,26 +160,8 @@ function showPicker(title, options, { searchable = false, day = false, action, a
     empty.hidden = options.some(button => !button.hidden)
     choices.scrollTop = 0
   }
-  dialog.classList.remove('anchored')
   dialog.showModal()
-  if (anchor) positionParticipantPicker(dialog, anchor)
   choices.scrollTop = 0
-}
-
-function positionParticipantPicker(dialog, anchor) {
-  const rect = anchor.getBoundingClientRect()
-  const above = rect.top - 12
-  const below = window.innerHeight - rect.bottom - 12
-  const openBelow = below >= 300 || below >= above
-  const available = openBelow ? below : above
-  // On very short screens, center the list so the search field and choices fit.
-  if (available < 220) return
-  dialog.style.setProperty('--picker-height', Math.min(available, 420) + 'px')
-  dialog.classList.add('anchored')
-  const left = Math.min(window.innerWidth - dialog.offsetWidth - 12, Math.max(12, rect.left))
-  const top = openBelow ? rect.bottom + 4 : rect.top - dialog.offsetHeight - 4
-  dialog.style.setProperty('--picker-left', left + 'px')
-  dialog.style.setProperty('--picker-top', top + 'px')
 }
 
 function showPlayerPicker(field, change) {
