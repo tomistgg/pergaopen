@@ -3,7 +3,8 @@
   function add(player) {
     const name = player.fullName || player.name
     const key = name.toLowerCase()
-    if (!players.has(key) || player.family) players.set(key, { ...player, name })
+    const family = player.family || name.split(' ').at(-1)
+    if (!players.has(key) || player.family) players.set(key, { ...player, name, family })
   }
 
   for (const sheet of venue.days) {
@@ -17,7 +18,7 @@
   return new Map([...players].sort(([a], [b]) => a.localeCompare(b, 'es')))
 }
 
-function orderEditor(card, court, dayNumber) {
+function playerEditor(card, matchups, dayNumber) {
   const storageKey = card.key + '/edits'
   let saved = {}
   try {
@@ -26,42 +27,30 @@ function orderEditor(card, court, dayNumber) {
     // Editing still works when storage is disabled.
   }
 
-  const day = {
-    key: 'day', original: dayNumber,
-    value: Number.isInteger(saved.day) && saved.day >= 1 && saved.day <= 9 ? saved.day : dayNumber,
-    x: 410, y: 242, width: 260, height: 83,
+  const fields = []
+  if (dayNumber) {
+    fields.push({
+      key: 'day', original: dayNumber,
+      value: Number.isInteger(saved.day) && saved.day >= 1 && saved.day <= 9 ? saved.day : dayNumber,
+      x: 410, y: 242, width: 260, height: 83,
+    })
   }
-  const fields = [day]
-  const rows = rowPositions(court.matches.length, dayNumber)
-  const matches = court.matches.map((match, index) => {
-    const { top, height } = rows[index]
-    const teams = match.teams.map((team, side) => team.map((player, partner) => {
-      const key = [index, side, partner, player.name].join('/')
-      const size = height / team.length
-      const field = {
-        key, original: player, value: roster.get(saved[key]) || player,
-        x: side ? 610 : 30, y: top + partner * size, width: 435, height: size,
-      }
-      fields.push(field)
-      return field
-    }))
-    return { ...match, teams }
-  })
+  const slots = matchups.map((match, index) => match.map((team, side) => team.map((player, partner) => {
+    const key = [index, side, partner, player.name].join('/')
+    const field = { key, original: player, value: roster.get(saved[key]) || player }
+    fields.push(field)
+    return field
+  })))
 
-  function currentCourt() {
-    return {
-      ...court,
-      matches: matches.map(match => ({
-        ...match, teams: match.teams.map(team => team.map(field => field.value)),
-      })),
-    }
+  function currentTeams() {
+    return slots.map(match => match.map(team => team.map(field => field.value)))
   }
 
   function save() {
     const changes = {}
     for (const field of fields) {
       if (field.value !== field.original) {
-        changes[field.key] = field === day ? field.value : field.value.name.toLowerCase()
+        changes[field.key] = field.key === 'day' ? field.value : field.value.name.toLowerCase()
       }
     }
     try {
@@ -72,14 +61,45 @@ function orderEditor(card, court, dayNumber) {
     }
   }
 
+  return { fields, slots, currentTeams, save }
+}
+
+function orderEditor(card, court, dayNumber) {
+  const editor = playerEditor(card, court.matches.map(match => match.teams), dayNumber)
+  const day = editor.fields[0]
+  const rows = rowPositions(court.matches.length, dayNumber)
+  editor.slots.forEach((match, index) => {
+    const { top, height } = rows[index]
+    match.forEach((team, side) => {
+      const size = height / team.length
+      team.forEach((field, partner) => {
+        Object.assign(field, { x: side ? 610 : 30, y: top + partner * size, width: 435, height: size })
+      })
+    })
+  })
+
+  function currentCourt() {
+    const teams = editor.currentTeams()
+    return { ...court, matches: court.matches.map((match, index) => ({ ...match, teams: teams[index] })) }
+  }
+
   return {
-    fields, save,
+    ...editor,
     createImage: () => makePoster(currentCourt(), dayNumber, day.value),
     describe: () => description(currentCourt(), card.date, day.value),
   }
 }
 
-function showOrderPicker(field, change) {
+function drawEditor(card, matches, template, heading) {
+  const editor = playerEditor(card, matches)
+  return {
+    ...editor,
+    createImage: () => template ? makeDrawPoster(template, editor.slots) : makeOpeningDraw(editor.slots),
+    describe: () => [heading, ...editor.currentTeams().map(describePairing)].join('. '),
+  }
+}
+
+function showPlayerPicker(field, change) {
   const labels = copy[lang]
   const dialog = byId('order-picker')
   const choices = byId('picker-choices')
@@ -134,7 +154,7 @@ function showOrderPicker(field, change) {
   choices.scrollTop = 0
 }
 
-function showOrderFields(frame, card, change) {
+function showPlayerFields(frame, card, change) {
   const buttons = frame.querySelectorAll('.order-field')
   if (!card.editor) {
     buttons.forEach(button => button.remove())
@@ -154,7 +174,7 @@ function showOrderFields(frame, card, change) {
     button.style.top = field.y / 1350 * 100 + '%'
     button.style.width = field.width / 1080 * 100 + '%'
     button.style.height = field.height / 1350 * 100 + '%'
-    button.onclick = () => showOrderPicker(field, change)
+    button.onclick = () => showPlayerPicker(field, change)
     if (!buttons[index]) frame.append(button)
   })
 }

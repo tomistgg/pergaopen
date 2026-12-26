@@ -13,7 +13,9 @@
     previous: 'Cancha anterior', next: 'Cancha siguiente',
     noSponsors: 'No hay logos disponibles.',
     changeDay: 'Cambiar día', changePlayer: 'Cambiar jugadora',
-    resetOrder: 'Restablecer jugadoras y día',
+    resetOrder: 'Restablecer jugadoras y día', resetDraw: 'Restablecer jugadoras',
+    drawHelp: 'Tocá un nombre para editar. Mantené presionada la foto para guardarla.',
+    coverHelp: 'Tocá una fila de logos para editar. Mantené presionada la foto para guardarla.',
     searchPlayer: 'Buscar jugadora', noPlayers: 'No se encontraron jugadoras.',
     editHelp: 'Tocá un nombre o el día para editar. Mantené presionada la foto para guardarla.',
     sponsors: 'Sponsors', reset: 'Restablecer', apply: 'Aplicar', all: 'Todos', none: 'Ninguno',
@@ -48,7 +50,9 @@
     previous: 'Previous court', next: 'Next court',
     noSponsors: 'No logos available.',
     changeDay: 'Change day', changePlayer: 'Change player',
-    resetOrder: 'Reset players and day',
+    resetOrder: 'Reset players and day', resetDraw: 'Reset players',
+    drawHelp: 'Tap a name to edit. Press and hold the image to save it.',
+    coverHelp: 'Tap a row of logos to edit. Press and hold the image to save it.',
     searchPlayer: 'Find a player', noPlayers: 'No players found.',
     editHelp: 'Tap a name or the day to edit. Press and hold the image to save it.',
     sponsors: 'Sponsors', reset: 'Reset', apply: 'Apply', all: 'All', none: 'None',
@@ -166,25 +170,49 @@ function saveLink(link, file, url) {
   }
 }
 
-function setOrderReset(button, card, change) {
+function setImageReset(button, card, change) {
   button.hidden = !card.editor
   if (!card.editor) return
   button.textContent = copy[lang].reset
-  button.title = copy[lang].resetOrder
-  button.setAttribute('aria-label', copy[lang].resetOrder + ' · ' + card.title)
+  button.title = card.layout === 'court' ? copy[lang].resetOrder : copy[lang].resetDraw
+  button.setAttribute('aria-label', button.title + ' · ' + card.title)
   button.disabled = card.editor.fields.every(field => field.value === field.original)
   button.onclick = () => change()
 }
 
-function showPreview(image, file, card, change) {
+function showCoverRows(frame, card, selection, openSponsors) {
+  frame.querySelectorAll('.cover-row').forEach(button => button.remove())
+  if (card.layout !== 'cover') return
+  for (const [key, [center, height]] of Object.entries(coverRows)) {
+    if (!selection[key].length) continue
+    const button = element('button', 'cover-row')
+    button.type = 'button'
+    button.dataset.row = key
+    button.title = copy[lang].sponsors + ' · ' + copy[lang].sponsorRows[key]
+    button.setAttribute('aria-label', button.title)
+    button.setAttribute('aria-haspopup', 'dialog')
+    button.style.top = (center - height / 2) / 1350 * 100 + '%'
+    button.style.height = height / 1350 * 100 + '%'
+    button.onclick = () => openSponsors(key)
+    frame.append(button)
+  }
+}
+
+function showPreview(image, file, card, selection, change, openSponsors) {
   const preview = byId('preview')
   const full = byId('full-card')
   full.src = image.src
   full.alt = image.alt
   saveLink(byId('save-preview'), file, image.src)
-  showOrderFields(full.parentElement, card, change)
-  setOrderReset(byId('reset-preview'), card, change)
-  byId('save-help').textContent = card.editor ? copy[lang].editHelp : copy[lang].help
+  showPlayerFields(full.parentElement, card, change)
+  showCoverRows(full.parentElement, card, selection, openSponsors)
+  setImageReset(byId('reset-preview'), card, change)
+  const sponsors = byId('preview-sponsors')
+  sponsors.hidden = card.layout === 'court'
+  sponsors.textContent = copy[lang].sponsors
+  sponsors.onclick = () => openSponsors()
+  const help = card.layout === 'court' ? 'editHelp' : card.layout === 'cover' ? 'coverHelp' : 'drawHelp'
+  byId('save-help').textContent = copy[lang][help]
   byId('close-preview').setAttribute('aria-label', copy[lang].close)
   if (!preview.open) preview.showModal()
 }
@@ -195,7 +223,9 @@ function readSponsorSelection(card) {
   if (sponsorSelections.has(card.key)) return sponsorSelections.get(card.key)
   try {
     const saved = JSON.parse(localStorage.getItem(card.key))
-    if (saved && Object.keys(card.sponsors).every(key => Array.isArray(saved[key]))) return saved
+    // Earlier covers had only the four black rows.
+    const rows = card.layout === 'cover' ? { upper: [], lower: [], ...saved } : saved
+    if (rows && Object.keys(card.sponsors).every(key => Array.isArray(rows[key]))) return rows
   } catch {
     // The editor also works when the browser blocks storage.
   }
@@ -251,7 +281,7 @@ function sponsorField(key, selected, refresh, thumbnails) {
   return field
 }
 
-async function editSponsors(card, selection, apply) {
+async function editSponsors(card, selection, apply, initialRow = 'top') {
   const labels = copy[lang]
   const dialog = byId('sponsor-editor')
   const fields = byId('sponsor-rows')
@@ -287,7 +317,7 @@ async function editSponsors(card, selection, apply) {
       picker.append(button)
       fields.append(field)
     }
-    picker.firstElementChild.click()
+    picker.querySelector('[data-target="' + initialRow + '"]').click()
   } else {
     fields.replaceChildren(element('p', '', labels.noSponsors))
   }
@@ -361,10 +391,11 @@ function renderCard(card) {
     cardUrls.add(url)
     image.src = url
     preview.disabled = false
-    preview.onclick = () => showPreview(image, file, card, change)
-    showOrderFields(frame, card, change)
-    setOrderReset(reset, card, change)
-    if (showing) showPreview(image, file, card, change)
+    preview.onclick = () => showPreview(image, file, card, selection, change, openSponsors)
+    showPlayerFields(frame, card, change)
+    showCoverRows(frame, card, selection, openSponsors)
+    setImageReset(reset, card, change)
+    if (showing) preview.onclick()
     saveLink(save, file, url)
     edit.disabled = false
   }
@@ -392,18 +423,20 @@ function renderCard(card) {
     }
   }
 
-  edit.onclick = async () => {
+  async function openSponsors(initialRow) {
+    if (edit.disabled || byId('sponsor-editor').open) return
     edit.disabled = true
     try {
       await editSponsors(card, selection, (next, blob) => {
         selection = next
         saveSponsorSelection(card, selection)
         display(blob)
-      })
+      }, initialRow)
     } finally {
       edit.disabled = false
     }
   }
+  edit.onclick = () => openSponsors()
   Promise.all([card.createImage(), loadSponsorLogos()]).then(async ([ctx]) => {
     const rows = Object.keys(card.sponsors)
     for (const key of rows) {
@@ -465,26 +498,33 @@ function drawCards() {
   const templates = drawArt[round + '-' + discipline]
   const key = ['pergaopen', venue.source, round, discipline].join('/')
   if (!templates) {
-    return [{
-      title: labels.fullDraw,
-      alt: [heading, ...matches.map(describePairing)].join('. '),
-      filename: filename + '.png',
+    const card = {
+      title: labels.fullDraw, filename: filename + '.png',
       key, layout: 'opening', sponsors: drawSponsors('opening'),
-      createImage: () => makeOpeningDraw(matches),
-    }]
+    }
+    card.editor = drawEditor(card, matches, null, heading)
+    card.createImage = card.editor.createImage
+    card.alt = card.editor.describe()
+    return [card]
   }
   const half = matches.length / 2
   const pages = [[], matches.slice(0, half), matches.slice(half)]
   return templates.map((template, index) => {
     const title = labels.slides[index]
-    const pairings = pages[index].map(describePairing)
-    const alt = [heading, title, ...pairings].join('. ')
     const layout = ['cover', 'left', 'right'][index]
-    return {
-      title, alt, filename: filename + '-' + (index + 1) + '.png',
+    const card = {
+      title, filename: filename + '-' + (index + 1) + '.png',
       key: key + '/' + layout, layout, sponsors: drawSponsors(layout), emblem: template.emblem,
-      createImage: () => makeDrawPoster(template, pages[index]),
     }
+    if (layout === 'cover') {
+      card.alt = heading + '. ' + title
+      card.createImage = () => makeDrawPoster(template, [])
+    } else {
+      card.editor = drawEditor(card, pages[index], template, heading + '. ' + title)
+      card.createImage = card.editor.createImage
+      card.alt = card.editor.describe()
+    }
+    return card
   })
 }
 
@@ -611,7 +651,8 @@ byId('preview').onclick = event => {
 byId('preview').onclose = () => {
   if (byId('preview').open) return
   byId('full-card').removeAttribute('src')
-  byId('preview').querySelectorAll('.order-field').forEach(button => button.remove())
+  byId('preview').querySelectorAll('.order-field, .cover-row').forEach(button => button.remove())
+  byId('preview-sponsors').onclick = null
   byId('reset-preview').onclick = null
   byId('save-preview').onclick = null
   byId('save-preview').removeAttribute('href')

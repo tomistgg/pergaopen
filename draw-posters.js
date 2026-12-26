@@ -3,7 +3,7 @@
   drawFlag(ctx, image, right, y, height, width, green, { edge, opacity: 0.62, inset: 1, transparentColor: green + '00' })
 }
 
-function drawPlayerName(ctx, text, x, top, height, maxWidth, align) {
+function drawPlayerName(ctx, names, x, top, height, maxWidth, align) {
   ctx.save()
   ctx.translate(x, top + height * 0.84)
   ctx.scale(0.9, 1)
@@ -11,24 +11,35 @@ function drawPlayerName(ctx, text, x, top, height, maxWidth, align) {
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#fff'
   ctx.font = 'italic 500 ' + height * 0.9 + 'px "Roboto Condensed"'
-  ctx.fillText(text.toUpperCase(), 0, 0, maxWidth / 0.9)
+  const text = names.join('/').toUpperCase()
+  ctx.fillText(text, 0, 0, maxWidth / 0.9)
+  // Use the rendered slash position, including compression for long doubles names.
+  let split = null
+  if (names.length === 2) {
+    const total = ctx.measureText(text).width
+    const slash = ctx.measureText(names[0].toUpperCase() + '/').width - ctx.measureText('/').width / 2
+    split = x + (slash / total - 0.5) * Math.min(maxWidth, total * 0.9)
+  }
   ctx.restore()
+  return split
 }
 
 // Each round uses the original cover and two halves of the Instagram bracket.
-// The original artwork supplies the sponsors, headings and blank advancement slots.
+// The artwork supplies headings and blank advancement slots. Sponsors come from Drive.
 function drawEntry(ctx, team, flags, x, y, width, height) {
   const green = '#066334'
-  const first = team[0]
-  const last = team.at(-1)
+  const first = team[0].value
+  const last = team.at(-1).value
   const flagWidth = Math.round(height * 1.6)
   ctx.fillStyle = green
   ctx.fillRect(x, y, width, height)
   drawBracketFlag(ctx, flags.get(first.flag), false, y, height, flagWidth, green, x)
   drawBracketFlag(ctx, flags.get(last.flag), true, y, height, flagWidth, green, x + width)
 
-  const text = team.length === 1 ? first.name : team.map(player => player.family).join('/')
-  drawPlayerName(ctx, text, x + width / 2, y, height, width - flagWidth * 1.25, 'center')
+  const names = team.length === 1 ? [first.name] : team.map(field => field.value.family)
+  const split = drawPlayerName(ctx, names, x + width / 2, y, height, width - flagWidth * 1.25, 'center')
+  Object.assign(team[0], { x, y, width: split ? split - x : width, height })
+  if (split) Object.assign(team[1], { x: split, y, width: x + width - split, height })
 }
 
 async function makeDrawPoster(template, matches) {
@@ -38,7 +49,7 @@ async function makeDrawPoster(template, matches) {
   if (template.rows) {
     const [x, width, height, ...positions] = template.rows
     const teams = matches.flat()
-    const flags = await playerFlags(teams.flat())
+    const flags = await playerFlags(teams.flat().map(field => field.value))
     await document.fonts.load('italic 500 54px "Roboto Condensed"')
     teams.forEach((team, index) => drawEntry(ctx, team, flags, x, positions[index], width, height))
   }
@@ -103,7 +114,7 @@ function drawBranches(ctx, edge, direction, centers) {
 
 function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
   const row = height / team.length
-  const tag = team[0].tag
+  const tag = team[0].original.tag
   const flagWidth = Math.round(row * 1.6)
   const nameInset = flagWidth + 4
   const green = '#087740'
@@ -115,11 +126,13 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
 
   ctx.save()
   const nameWidth = width - nameInset - (tag ? 68 : 16)
-  team.forEach((player, index) => {
+  team.forEach((field, index) => {
+    const player = field.value
     const top = y + Math.round(index * row)
     const bottom = y + Math.round((index + 1) * row)
     drawBracketFlag(ctx, flags.get(player.flag), false, top, bottom - top, flagWidth, green, x)
-    drawPlayerName(ctx, player.family, x + nameInset, top, row, nameWidth, 'left')
+    drawPlayerName(ctx, [player.family], x + nameInset, top, row, nameWidth, 'left')
+    Object.assign(field, { x, y: top, width, height: bottom - top })
   })
   if (tag) {
     ctx.fillStyle = '#fff'
@@ -133,7 +146,7 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
 
 async function makeOpeningDraw(matches) {
   const cover = await loadImage(drawArt['R16-S'][0].src)
-  const flags = await playerFlags(matches.flat(2))
+  const flags = await playerFlags(matches.flat(2).map(field => field.value))
   await Promise.all([
     document.fonts.load('italic 500 41px "Roboto Condensed"'),
     document.fonts.load('italic 700 33px "Roboto Condensed"'),

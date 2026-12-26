@@ -25,6 +25,8 @@ The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available p
 
 `draw-data.js` stores the official matchups in bracket order by tournament key, round and discipline. `draw-posters.js` uses the original cover and bracket backgrounds in `assets/draw-art.js`, adding names and flags for each half of the draw. The opening rounds each have a single two-sided bracket with the selected Drive logos. The later rounds use three images in posting order.
 
+Tap a name on a bracket or its preview to choose a player from the tournament roster. In doubles, each partner can be changed independently. **Reset** on the image restores the original players and flags for that slide. Sponsor selections are saved separately. Use **Sponsors** in a draw preview or tap a logo row on a cover to select logos. The two green rows on covers start empty.
+
 - Singles round of 32 and doubles round of 16 use the [two-column bracket reference](https://www.instagram.com/p/DfIVU6xG-J_/?img_index=1).
 - Singles [round of 16](https://www.instagram.com/p/DbZZUdpEePo/?img_index=2), [quarterfinals](https://www.instagram.com/p/DbboALxERh5/?img_index=1) and [semifinals](https://www.instagram.com/p/DbeUDk1EaMe/?img_index=1)
 - Doubles [quarterfinals](https://www.instagram.com/p/DbZTS_QkQ79/?img_index=2) and [semifinals](https://www.instagram.com/p/Dbb0I9ikVsS/?img_index=1)

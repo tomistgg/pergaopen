@@ -31,6 +31,11 @@ function courtSponsors(dayNumber, layout) {
   return { ...defaultSponsors, upper, lower }
 }
 
+const coverRows = {
+  top: [72, 55], header: [138, 55], upper: [241, 53],
+  lower: [1120, 53], footer: [1221, 49], bottom: [1292, 38],
+}
+
 function drawSponsors(slide) {
   const left = {
     top: ['Club de Tenis Pergamino', 'Pergamino Open', 'AAT · Tenis Argentino'],
@@ -49,7 +54,7 @@ function drawSponsors(slide) {
     bottom: sponsorChoices.bottom.slice(4),
   }
   if (slide === 'cover') {
-    return { top: defaultSponsors.top, header: defaultSponsors.header, footer: defaultSponsors.footer, bottom: defaultSponsors.bottom }
+    return { ...defaultSponsors, upper: [], lower: [] }
   }
   if (slide === 'left') return left
   if (slide === 'right') return right
@@ -166,6 +171,10 @@ function sameSponsors(a, b) {
 function paintSponsors(ctx, card, selection) {
   const row = (key, y, h) => drawSponsorRow(ctx, key, selection[key], y, h)
   const { layout } = card
+  if (layout === 'cover') {
+    for (const [key, [center, height]] of Object.entries(coverRows)) row(key, center, height)
+    return
+  }
   if (layout === 'left' || layout === 'right') {
     // The two carousel slides share one tournament emblem across their inside edges.
     const top = selection.top.filter(name => name !== 'Pergamino Open')
@@ -189,7 +198,7 @@ function paintSponsors(ctx, card, selection) {
   if (court) {
     row('upper', 389, 94)
     row('lower', card.end + 70, Math.min(108, 1170 - card.end))
-  } else if (layout === 'opening') {
+  } else {
     row('upper', 241, 53)
     row('lower', 1196, 43)
   }
