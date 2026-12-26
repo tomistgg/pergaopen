@@ -69,6 +69,7 @@ function choosePracticeMatch(groups, select) {
 }
 
 const trainingCoaches = ['COACH 1', 'COACH 2']
+const trainingLimit = 4
 
 function trainingParticipants(players) {
   // Earlier entries used four fixed positions and the same COACH label for both coaches.
@@ -84,13 +85,15 @@ function chooseTraining(initial, select, changeActivity) {
   count.setAttribute('role', 'status')
 
   function update() {
-    const players = [...selected].filter(key => roster.has(key)).length
-    count.textContent = players + '/4 ' + labels.players
-    byId('picker-apply').disabled = !selected.size
+    const excess = selected.size - trainingLimit
+    count.textContent = selected.size + '/' + trainingLimit + ' ' + labels.participants
+    const apply = byId('picker-apply')
+    apply.disabled = !selected.size || excess > 0
+    apply.textContent = excess > 0 ? labels.reduceGroup(excess) : labels.apply
     for (const button of options) {
       const key = button.dataset.participant
       button.setAttribute('aria-pressed', selected.has(key))
-      button.disabled = players >= 4 && roster.has(key) && !selected.has(key)
+      button.disabled = selected.size >= trainingLimit && !selected.has(key)
     }
   }
 
@@ -249,6 +252,7 @@ function createPractice(venue, draws) {
       input.value = court.name
       const remove = element('button', 'delete-court')
       remove.type = 'button'
+      remove.append(element('span', '', labels.deleteLabel))
       const name = () => court.name.trim() || input.placeholder
       function labelRemove() {
         remove.title = labels.deleteCourt + ' · ' + name()

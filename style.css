@@ -239,33 +239,21 @@ a { text-decoration: none; }
 #practice .delete-court {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
+  flex: none;
   height: 44px;
-  border-left: 1px solid #ffffff40;
+  padding-right: 8px;
   color: white;
+  font-size: 12px;
+  font-weight: 650;
 }
-#practice .delete-court:hover { background: #973a34; }
+#practice .delete-court span {
+  padding: 6px 11px;
+  background: #ffffff19;
+  border: 1px solid #ffffff45;
+  border-radius: 20px;
+}
+#practice .delete-court:hover span { background: #973a34; border-color: #ffffff80; }
 #practice .delete-court:focus-visible { outline: 2px solid var(--yellow); outline-offset: -3px; }
-#practice .delete-court::before, #practice .delete-court::after {
-  content: "";
-  grid-area: 1 / 1;
-  border: 2px solid currentColor;
-}
-#practice .delete-court::before {
-  width: 12px;
-  height: 12px;
-  border-top: 0;
-  border-radius: 0 0 3px 3px;
-  margin-top: 7px;
-}
-#practice .delete-court::after {
-  width: 18px;
-  height: 3px;
-  border: 0;
-  border-bottom: 2px solid currentColor;
-  background: linear-gradient(currentColor, currentColor) center top / 8px 2px no-repeat;
-  margin-bottom: 15px;
-}
 #practice input::placeholder { opacity: 1; color: white; }
 #practice input:focus { background: white; color: var(--forest); outline: 2px solid var(--green); outline-offset: -2px; }
 #practice input:focus::placeholder { color: var(--muted); }
@@ -677,6 +665,8 @@ body:has(dialog[open]) { overflow: hidden; }
   #practice table { --court-width: calc(100cqw - var(--time-width)); }
   #practice thead th + th { scroll-snap-align: start; }
   #practice tbody th { font-size: 12px; }
+  #practice .delete-court span { padding-inline: 8px; }
+  #practice input { padding-inline: 6px; }
   .practice-slot .practice-match { grid-template-columns: 1fr; gap: 2px; padding: 8px 6px; }
   .training-list { flex-direction: column; font-size: 12px; }
   .training-count { margin-left: 6px; font-size: 12px; }
