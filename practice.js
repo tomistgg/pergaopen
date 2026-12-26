@@ -91,6 +91,7 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
   const stored = () => court.slots[start]
 
   function commit(value) {
+    delete court.drafts[start]
     if (value) court.slots[start] = value
     else delete court.slots[start]
     save()
@@ -101,7 +102,9 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
     const options = [
       pickerChoice(labels.match, () => choosePracticeMatch(groups, commit)),
       pickerChoice(labels.training, () => {
-        if (stored()?.type !== 'training') render({ type: 'training', players: Array(4).fill(null) })
+        if (stored()?.type === 'training' || court.drafts[start]) return
+        court.drafts[start] = { type: 'training', players: Array(4).fill(null) }
+        render(court.drafts[start])
       }),
       pickerChoice(labels.maintenance, () => commit({ type: 'maintenance' })),
     ]
@@ -118,7 +121,10 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
     if (count < 2) {
       bar.append(element('span', '', '2–4'))
       const cancel = element('button', '', labels.cancel)
-      cancel.onclick = () => render(stored())
+      cancel.onclick = () => {
+        delete court.drafts[start]
+        render(stored())
+      }
       bar.append(cancel)
     }
     const grid = element('div', 'training-grid')
@@ -132,7 +138,10 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
         next[index] = value
         const training = { type: 'training', players: next }
         if (next.filter(Boolean).length >= 2) commit(training)
-        else render(training)
+        else {
+          court.drafts[start] = training
+          render(training)
+        }
       })
       grid.append(button)
     })
@@ -158,20 +167,20 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
   cell.onclick = event => {
     if (event.target === cell) chooseActivity()
   }
-  render(stored())
+  render(court.drafts[start] || stored())
   return cell
 }
 
 function createPractice(venue, draws) {
   const key = ['pergaopen', venue.source, 'practice'].join('/')
-  const newCourt = name => ({ name, slots: {} })
-  let courts = [newCourt('')]
+  const newCourt = (name = '', slots = {}) => ({ name, slots, drafts: {} })
+  let courts = [newCourt()]
   try {
     const saved = JSON.parse(localStorage.getItem(key))
-    if (Array.isArray(saved) && saved.length && saved.every(court =>
+    if (Array.isArray(saved) && saved.every(court =>
       typeof court === 'string' || (typeof court?.name === 'string' && court.slots && typeof court.slots === 'object'))) {
       // The first version stored only the court names.
-      courts = saved.map(court => typeof court === 'string' ? newCourt(court) : court)
+      courts = saved.map(court => typeof court === 'string' ? newCourt(court) : newCourt(court.name, court.slots))
     }
   } catch {
     // The practice table still works when storage is disabled.
@@ -179,7 +188,8 @@ function createPractice(venue, draws) {
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify(courts))
+      const data = courts.map(({ name, slots }) => ({ name, slots }))
+      localStorage.setItem(key, JSON.stringify(data))
     } catch {
       // Keep the current table in memory.
     }
@@ -187,8 +197,18 @@ function createPractice(venue, draws) {
 
   function render() {
     const labels = copy[lang]
-    const groups = practiceMatchGroups(venue, draws, iso(day))
+    byId('add-court').textContent = '+ ' + labels.addCourt
+    byId('practice').hidden = !courts.length
+    byId('empty').hidden = courts.length > 0
+    byId('empty').textContent = courts.length ? '' : labels.noCourts
     const table = byId('practice').querySelector('table')
+    if (!courts.length) {
+      table.tHead.rows[0].replaceChildren()
+      table.tBodies[0].replaceChildren()
+      return
+    }
+
+    const groups = practiceMatchGroups(venue, draws, iso(day))
     table.style.setProperty('--court-count', courts.length)
     const time = element('th', '', labels.time)
     time.scope = 'col'
@@ -200,11 +220,32 @@ function createPractice(venue, draws) {
       input.placeholder = labels.court + ' ' + (index + 1)
       input.setAttribute('aria-label', labels.courtName + ' ' + (index + 1))
       input.value = court.name
+      const remove = element('button', 'delete-court')
+      remove.type = 'button'
+      const name = () => court.name.trim() || input.placeholder
+      function labelRemove() {
+        remove.title = labels.deleteCourt + ' · ' + name()
+        remove.setAttribute('aria-label', remove.title)
+      }
+      labelRemove()
       input.oninput = () => {
         court.name = input.value
+        labelRemove()
         save()
       }
-      header.append(input)
+      remove.onclick = () => {
+        const occupied = Object.keys(court.slots).length || Object.keys(court.drafts).length
+        if (occupied && !window.confirm(labels.confirmDeleteCourt(name()))) return
+        courts.splice(index, 1)
+        save()
+        render()
+        const remaining = table.querySelectorAll('.delete-court')
+        const next = remaining[Math.min(index, courts.length - 1)] || byId('add-court')
+        next.focus({ preventScroll: true })
+      }
+      const controls = element('div', 'court-controls')
+      controls.append(input, remove)
+      header.append(controls)
       return header
     })
     table.tHead.rows[0].replaceChildren(time, ...headers)
@@ -219,11 +260,10 @@ function createPractice(venue, draws) {
       rows.push(row)
     }
     table.tBodies[0].replaceChildren(...rows)
-    byId('add-court').textContent = '+ ' + labels.addCourt
   }
 
   byId('add-court').onclick = () => {
-    courts.push(newCourt(''))
+    courts.push(newCourt())
     save()
     render()
     const input = byId('practice').querySelector('th:last-child input')
