@@ -172,11 +172,7 @@ function readSponsorSelection(card) {
   if (sponsorSelections.has(card.key)) return sponsorSelections.get(card.key)
   try {
     const saved = JSON.parse(localStorage.getItem(card.key))
-    if (saved) {
-      return Object.fromEntries(Object.keys(card.sponsors).map(key => [
-        key, allSponsors[key].filter(name => saved[key]?.includes(name)),
-      ]))
-    }
+    if (saved && Object.keys(card.sponsors).every(key => Array.isArray(saved[key]))) return saved
   } catch {
     // The editor also works when the browser blocks storage.
   }
@@ -197,7 +193,7 @@ function saveSponsorSelection(card, selection) {
   }
 }
 
-function sponsorField(key, selected, logos, refresh) {
+function sponsorField(key, selected, refresh) {
   const labels = copy[lang]
   const field = element('fieldset', 'sponsor-field')
   const legend = element('legend', '', labels.sponsorRows[key])
@@ -212,7 +208,7 @@ function sponsorField(key, selected, logos, refresh) {
     }
     actions.append(button)
   }
-  for (const name of allSponsors[key]) {
+  for (const name of sponsorNames(key)) {
     const label = element('label', 'sponsor-option')
     const checkbox = element('input')
     checkbox.type = 'checkbox'
@@ -220,7 +216,7 @@ function sponsorField(key, selected, logos, refresh) {
     checkbox.checked = selected.includes(name)
     checkbox.onchange = refresh
     const logo = element('img')
-    logo.src = logos.get(name).toDataURL()
+    logo.src = logoForRow(key, name).toDataURL()
     logo.alt = ''
     label.append(checkbox, logo, element('span', '', name))
     options.append(label)
@@ -235,7 +231,7 @@ async function editSponsors(card, selection, apply) {
   const dialog = byId('sponsor-editor')
   const fields = byId('sponsor-rows')
   const preview = byId('sponsor-preview').getContext('2d', { willReadFrequently: true })
-  const [base, logos] = await Promise.all([card.createImage(), loadSponsorLogos()])
+  const [base] = await Promise.all([card.createImage(), loadSponsorLogos()])
   const paper = new Map()
   let draft
   function refresh() {
@@ -245,7 +241,7 @@ async function editSponsors(card, selection, apply) {
     preview.drawImage(base.canvas, 0, 0)
     paintSponsors(preview, card, draft, paper)
   }
-  fields.replaceChildren(...Object.entries(selection).map(([key, names]) => sponsorField(key, names, logos, refresh)))
+  fields.replaceChildren(...Object.entries(selection).map(([key, names]) => sponsorField(key, names, refresh)))
   fields.scrollTop = 0
   byId('sponsor-title').textContent = labels.sponsors + ' · ' + card.title
   byId('sponsor-close').setAttribute('aria-label', labels.close)
@@ -325,6 +321,9 @@ function renderCard(card) {
   card.createImage().then(async ctx => {
     if (selection !== card.sponsors) {
       await loadSponsorLogos()
+      selection = Object.fromEntries(Object.keys(card.sponsors).map(key => [
+        key, sponsorNames(key).filter(name => selection[key].includes(name)),
+      ]))
       paintSponsors(ctx, card, selection)
     }
     display(await exportPoster(ctx))

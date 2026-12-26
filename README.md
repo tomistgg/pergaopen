@@ -2,6 +2,12 @@
 
 Open `index.html` in a browser to view the Order of Play in Spanish or English. The schedules, fonts and artwork are local. Choose **Order of Play** or **Draws**. Each court or draw slide is rendered as a 1080 × 1350 PNG. Tap an image to preview it, then use **Guardar imagen** or **Save image**. On a phone that supports file sharing, select the option to save to Photos. You can also press and hold the image in the preview. Other browsers download the PNG. When served over HTTP, the selected post type, date or round, and language are included in the page URL.
 
+## Sponsor logos
+
+The **Sponsors** button edits each image separately. Upload a PNG, JPEG or WebP to the shared Pergamino Open sponsor folder in Google Drive. Use the sponsor's name as the filename, such as `Club Norte.png`. A transparent PNG gives the clearest print. Use one file per sponsor. New logos are optional in each row and take the row's ink color.
+
+GitHub Actions checks the folder every 15 minutes and publishes changes to GitHub Pages. The workflow reads the folder with a dedicated Google service account. It includes the images and their names in the public site, along with the built-in logos. The shared logos load on the hosted site. A local copy opened directly from disk uses the original artwork.
+
 ## 20–27 December 2026
 
 `schedule.js` contains the published daily sheets as of 26 December, including the 20 December qualifying rounds. The page links to each official sheet and uses the tournament page for days still pending. Times are local to the venue. The site selects the highest women's ITF category in the week's schedule. Equal categories are sorted alphabetically by city. This week the selected tournament is **Pune W35**. The cards cover singles, qualifying and doubles.

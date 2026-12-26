@@ -115,9 +115,98 @@ function sponsorLogo(sheet, bounds, green, footer) {
   return canvas
 }
 
+// The file name is the sponsor's label. Keep the original artwork as the default
+// and offer each new mark in either ink color without changing the saved images.
+const uploadedSponsors = new Map()
+
+function sponsorNames(row) {
+  return [...allSponsors[row], ...uploadedSponsors.keys()]
+}
+
+function logoForRow(row, name) {
+  const logo = uploadedSponsors.get(name)
+  if (!logo) return sponsorLogos.get(name)
+  return row === 'upper' || row === 'lower' ? logo.green : logo.black
+}
+
+function uploadedLogo(image) {
+  const canvas = document.createElement('canvas')
+  const scale = Math.min(1, 960 / image.width, 960 / image.height)
+  canvas.width = Math.max(1, Math.round(image.width * scale))
+  canvas.height = Math.max(1, Math.round(image.height * scale))
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const { width, height } = canvas
+  const pixels = ctx.getImageData(0, 0, width, height)
+  const data = pixels.data
+  let transparent = false
+  let dark = false
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 20) transparent = true
+    if (data[i + 3] > 20 && Math.min(data[i], data[i + 1], data[i + 2]) < 220) dark = true
+  }
+  let left = width, top = height, right = 0, bottom = 0
+  for (let i = 0; i < data.length; i += 4) {
+    // White artwork on transparency uses its alpha channel. For a white paper
+    // background, the darkest channel determines how much ink to print.
+    const ink = transparent && !dark ? 255 : 255 - Math.min(data[i], data[i + 1], data[i + 2])
+    data[i + 3] *= ink / 255
+    if (data[i + 3] < 12) continue
+    const x = (i / 4) % width
+    const y = Math.floor(i / 4 / width)
+    left = Math.min(left, x)
+    top = Math.min(top, y)
+    right = Math.max(right, x + 1)
+    bottom = Math.max(bottom, y + 1)
+  }
+  if (left >= right || top >= bottom) return null
+  ctx.putImageData(pixels, 0, 0)
+  const size = Math.min(1, 260 / (right - left), 110 / (bottom - top))
+  function print(color) {
+    const mark = document.createElement('canvas')
+    mark.width = Math.max(1, Math.round((right - left) * size))
+    mark.height = Math.max(1, Math.round((bottom - top) * size))
+    const ink = mark.getContext('2d')
+    ink.drawImage(canvas, left, top, right - left, bottom - top, 0, 0, mark.width, mark.height)
+    ink.globalCompositeOperation = 'source-in'
+    ink.fillStyle = color
+    ink.fillRect(0, 0, mark.width, mark.height)
+    return mark
+  }
+  return { black: print('#090909'), green: print('#086232') }
+}
+
+async function loadUploadedSponsors() {
+  if (location.protocol === 'file:') return
+  const response = await fetch('assets/sponsors/catalog.json', { cache: 'no-cache' })
+  if (!response.ok) return
+  const files = await response.json()
+  if (!Array.isArray(files)) return
+  const names = new Set(Object.values(sponsorChoices).flat().map(name => name.toLowerCase()))
+  for (const { name, file } of files) {
+    if (typeof name !== 'string' || !name || names.has(name.toLowerCase())) continue
+    if (!/^[a-f0-9]{32}\.(png|jpg|webp)$/.test(file)) continue
+    try {
+      const image = await loadImage('assets/sponsors/' + file)
+      const logo = uploadedLogo(image)
+      if (!logo) continue
+      uploadedSponsors.set(name, logo)
+      names.add(name.toLowerCase())
+    } catch {
+      // A damaged file should never prevent the other sponsors from loading.
+    }
+  }
+}
+
 let sponsorLogos
-async function loadSponsorLogos() {
-  if (sponsorLogos) return sponsorLogos
+let logosReady
+
+function loadSponsorLogos() {
+  logosReady ??= prepareSponsorLogos()
+  return logosReady
+}
+
+async function prepareSponsorLogos() {
   const [cover, sheet] = await Promise.all([loadImage(drawArt['R16-S'][0].src), loadImage(posterArt.sponsors)])
   sponsorLogos = new Map()
   for (const [row, entries] of Object.entries(sponsorArtwork)) {
@@ -127,7 +216,9 @@ async function loadSponsorLogos() {
       sponsorLogos.set(name, sponsorLogo(green ? sheet : cover, bounds, green, footer))
     }
   }
-  return sponsorLogos
+  await loadUploadedSponsors().catch(() => {
+    // The original sponsor list remains available offline.
+  })
 }
 
 // Restore the paper behind baked-in logos. Expand the ink mask to include
@@ -192,9 +283,9 @@ function cleanSponsorBand(ctx, top, bottom) {
   return pixels
 }
 
-function drawSponsorRow(ctx, names, center, height) {
+function drawSponsorRow(ctx, key, names, center, height) {
   if (!names.length) return
-  const marks = names.map(name => sponsorLogos.get(name))
+  const marks = names.map(name => logoForRow(key, name))
   const gap = Math.min(65, 230 / marks.length)
   const sizes = marks.map(mark => Math.min(1, height / mark.height))
   const content = marks.reduce((sum, mark, i) => sum + mark.width * sizes[i], 0)
@@ -219,7 +310,7 @@ function paintSponsors(ctx, card, selection, paper = new Map()) {
     ctx.putImageData(paper.get(top), 0, top)
   }
   const changed = key => !sameSponsors(card.sponsors[key], selection[key])
-  const row = (key, y, h) => drawSponsorRow(ctx, selection[key], y, h)
+  const row = (key, y, h) => drawSponsorRow(ctx, key, selection[key], y, h)
   const { layout } = card
   if (layout === 'left' || layout === 'right') {
     // The original carousel spans two slides. Keep the unedited bands intact and

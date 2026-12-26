@@ -1,0 +1,65 @@
+name: Publish Pergamino Open
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pergamino-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      publish: ${{ steps.sponsors.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read the sponsor folder
+        id: drive
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/254218742912/locations/global/workloadIdentityPools/pergaopen-github/providers/github
+          service_account: sponsor-reader@pergaopen-sponsors.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Build site and sponsor catalog
+        id: sponsors
+        env:
+          DRIVE_TOKEN: ${{ steps.drive.outputs.access_token }}
+        run: node scripts/sync-sponsors.mjs
+
+      - name: Package website
+        if: steps.sponsors.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
