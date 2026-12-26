@@ -6,6 +6,7 @@
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
     slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
     noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
+    practicePending: 'Próximamente',
     official: 'Programa oficial',
     pending: 'Orden de juego pendiente',
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
@@ -43,6 +44,7 @@
     fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
     slide: 'Image', prevSlide: 'Previous image', nextSlide: 'Next image',
     noDraw: 'The draw is pending. Check the official ITF schedule.',
+    practicePending: 'Coming soon',
     official: 'Official schedule',
     pending: 'Order of play pending',
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
@@ -107,7 +109,9 @@ const iso = date => date.toISOString().slice(0, 10)
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
 const params = new URLSearchParams(location.search)
 let lang = params.get('lang') === 'en' ? 'en' : 'es'
-let type = params.get('type') === 'draws' ? 'draws' : 'order'
+const postType = byId('post-type')
+postType.value = params.get('type')
+let type = postType.value || 'order'
 let discipline = params.get('discipline') === 'D' ? 'D' : 'S'
 let round = rounds.includes(params.get('round')) ? params.get('round') : rounds.findLast(key => draws[key]?.[discipline])
 let day = week.find(date => iso(date) === params.get('date')) ||
@@ -528,12 +532,12 @@ function drawCards() {
   })
 }
 
-function renderCards(cards) {
+function renderCards(cards, emptyMessage) {
   const labels = copy[lang]
   const isDraw = type === 'draws'
   byId('official').textContent = labels.official
   byId('empty').hidden = cards.length > 0
-  byId('empty').textContent = isDraw ? labels.noDraw : labels.missing
+  byId('empty').textContent = emptyMessage
   byId('pager').hidden = cards.length < 2
   byId('previous').setAttribute('aria-label', isDraw ? labels.prevSlide : labels.previous)
   byId('next').setAttribute('aria-label', isDraw ? labels.nextSlide : labels.next)
@@ -550,7 +554,7 @@ function renderCards(cards) {
 function render() {
   const labels = copy[lang]
   document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en-GB'
-  byId('post-type').setAttribute('aria-label', labels.postType)
+  postType.setAttribute('aria-label', labels.postType)
   byId('tournament-flag').src = 'assets/flags/' + venue.flag + '.png'
   byId('tournament').querySelector('span').textContent = venue.city + ' · ' + venue.grades
   byId('discipline').setAttribute('aria-label', labels.discipline)
@@ -595,11 +599,10 @@ function renderRounds() {
 function updateSelection() {
   const labels = copy[lang]
   const isDraw = type === 'draws'
-  const title = isDraw ? labels.drawTitle : labels.title
-  document.title = title + ' · Pergamino Open'
-  document.querySelector('main').setAttribute('aria-label', title)
-  byId('post-type').value = type
-  byId('dates').hidden = isDraw
+  const isOrder = type === 'order'
+  postType.value = type
+  byId('official').hidden = type === 'practice'
+  byId('dates').hidden = !isOrder
   byId('rounds').hidden = !isDraw
   byId('discipline').hidden = !isDraw
   const availableDates = week.filter(sheetFor)
@@ -620,9 +623,17 @@ function updateSelection() {
     const label = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
     button.setAttribute('aria-label', available ? label : label + ' · ' + labels.pending)
   })
-  const query = new URLSearchParams(isDraw ? { type, round, discipline, lang } : { type, date: iso(day), lang })
+  const pages = {
+    order: { title: labels.title, empty: labels.missing, cards: orderCards, params: { date: iso(day) } },
+    draws: { title: labels.drawTitle, empty: labels.noDraw, cards: drawCards, params: { round, discipline } },
+    practice: { title: 'Practice', empty: labels.practicePending, cards: () => [] },
+  }
+  const page = pages[type]
+  document.title = page.title + ' · Pergamino Open'
+  document.querySelector('main').setAttribute('aria-label', page.title)
+  const query = new URLSearchParams({ type, ...page.params, lang })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
-  renderCards(isDraw ? drawCards() : orderCards())
+  renderCards(page.cards(), page.empty)
 }
 
 for (const button of document.querySelectorAll('[data-lang]')) {
@@ -631,7 +642,7 @@ for (const button of document.querySelectorAll('[data-lang]')) {
     render()
   }
 }
-byId('post-type').onchange = event => {
+postType.onchange = event => {
   type = event.target.value
   courtIndex = 0
   updateSelection()
