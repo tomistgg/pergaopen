@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Orden de juego · Pergamino Open</title>
   <link rel="icon" href="assets/pergamino-open.jpg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3c4f0096">
   <script defer src="schedule.js"></script>
   <script defer src="assets/poster-art.js"></script>
-  <script defer src="poster.js?v=42bdc819"></script>
+  <script defer src="poster.js?v=c85223d7"></script>
   <script defer src="draw-data.js"></script>
   <script defer src="assets/draw-art.js"></script>
-  <script defer src="draw-posters.js?v=de5fa4e0"></script>
-  <script defer src="app.js"></script>
+  <script defer src="draw-posters.js?v=55b34aac"></script>
+  <script defer src="sponsors.js?v=76e95906"></script>
+  <script defer src="app.js?v=8a8789c9"></script>
 </head>
 <body>
   <header class="masthead">
@@ -62,6 +63,20 @@
     </div>
     <img id="full-card" alt="">
     <p id="save-help"></p>
+  </dialog>
+  <dialog id="sponsor-editor" aria-labelledby="sponsor-title">
+    <div class="editor-header">
+      <h2 id="sponsor-title"></h2>
+      <button id="sponsor-close" type="button">×</button>
+    </div>
+    <div class="editor-body">
+      <div class="editor-preview"><canvas id="sponsor-preview" width="1080" height="1350"></canvas></div>
+      <div id="sponsor-rows"></div>
+    </div>
+    <div class="editor-actions">
+      <button id="sponsor-reset" type="button"></button>
+      <button id="sponsor-apply" type="button"></button>
+    </div>
   </dialog>
 </body>
 </html>

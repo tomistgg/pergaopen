@@ -225,6 +225,10 @@ function exportPoster(ctx) {
   })
 }
 
+function courtSponsorLayout(court, dayNumber) {
+  return dayNumber === 2 && court.name === 'Court 4' ? 2 : courtLayout(court.name)
+}
+
 async function makePoster(court, dayNumber) {
   const art = await loadPosterArt()
   const flags = await playerFlags(court.matches.flatMap(match => match.teams.flat()))
@@ -232,7 +236,7 @@ async function makePoster(court, dayNumber) {
   const rows = rowPositions(court.matches.length, dayNumber)
   const last = rows.at(-1)
   const layout = courtLayout(court.name)
-  const sponsors = dayNumber === 2 && court.name === 'Court 4' ? 2 : layout
+  const sponsors = courtSponsorLayout(court, dayNumber)
   const green = dayNumber <= 2 ? '#3b6639' : '#096232'
   drawPaper(ctx, art, dayNumber, sponsors, last.top + last.height)
   court.matches.forEach((match, index) => {
@@ -247,5 +251,5 @@ async function makePoster(court, dayNumber) {
     const size = height * 0.60
     ctx.drawImage(art.versus, 538 - size * 0.53, top + (height - size) / 2, size * 1.06, size)
   })
-  return exportPoster(ctx)
+  return ctx
 }

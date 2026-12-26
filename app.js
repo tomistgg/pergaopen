@@ -11,6 +11,12 @@
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
     court: 'Cancha', center: 'Cancha central', unassigned: 'Cancha por confirmar',
     previous: 'Cancha anterior', next: 'Cancha siguiente',
+    sponsors: 'Sponsors', reset: 'Restablecer', apply: 'Aplicar', all: 'Todos', none: 'Ninguno',
+    sponsorRows: {
+      top: 'Negro superior · Fila 1', header: 'Negro superior · Fila 2',
+      upper: 'Verde superior', lower: 'Verde inferior',
+      footer: 'Negro inferior · Fila 1', bottom: 'Negro inferior · Fila 2',
+    },
     save: 'Guardar imagen', close: 'Cerrar', loading: 'Preparando imagen…',
     help: 'En el teléfono, elegí Guardar imagen o mantené presionada la foto.',
     error: 'No se pudo generar la imagen. Volvé a cargar la página.',
@@ -35,6 +41,12 @@
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
     court: 'Court', center: 'Centre Court', unassigned: 'Court to be confirmed',
     previous: 'Previous court', next: 'Next court',
+    sponsors: 'Sponsors', reset: 'Reset', apply: 'Apply', all: 'All', none: 'None',
+    sponsorRows: {
+      top: 'Top black · Row 1', header: 'Top black · Row 2',
+      upper: 'Upper green', lower: 'Lower green',
+      footer: 'Bottom black · Row 1', bottom: 'Bottom black · Row 2',
+    },
     save: 'Save image', close: 'Close', loading: 'Preparing image…',
     help: 'On your phone, choose Save Image or press and hold the photo.',
     error: 'The image could not be generated. Reload the page.',
@@ -154,7 +166,120 @@ function showPreview(image, file) {
   preview.showModal()
 }
 
-function renderCard(title, alt, filename, createImage) {
+const sponsorSelections = new Map()
+
+function readSponsorSelection(card) {
+  if (sponsorSelections.has(card.key)) return sponsorSelections.get(card.key)
+  try {
+    const saved = JSON.parse(localStorage.getItem(card.key))
+    if (saved) {
+      return Object.fromEntries(Object.keys(card.sponsors).map(key => [
+        key, allSponsors[key].filter(name => saved[key]?.includes(name)),
+      ]))
+    }
+  } catch {
+    // The editor also works when the browser blocks storage.
+  }
+  return card.sponsors
+}
+
+function saveSponsorSelection(card, selection) {
+  const reset = Object.keys(card.sponsors).every(key => sameSponsors(card.sponsors[key], selection[key]))
+  sponsorSelections.set(card.key, reset ? card.sponsors : selection)
+  try {
+    if (reset) {
+      localStorage.removeItem(card.key)
+    } else {
+      localStorage.setItem(card.key, JSON.stringify(selection))
+    }
+  } catch {
+    // Keep the new image available for download in this session.
+  }
+}
+
+function sponsorField(key, selected, logos, refresh) {
+  const labels = copy[lang]
+  const field = element('fieldset', 'sponsor-field')
+  const legend = element('legend', '', labels.sponsorRows[key])
+  const actions = element('div', 'row-actions')
+  const options = element('div', 'sponsor-options')
+  for (const [label, checked] of [[labels.all, true], [labels.none, false]]) {
+    const button = element('button', '', label)
+    button.type = 'button'
+    button.onclick = () => {
+      for (const input of options.querySelectorAll('input')) input.checked = checked
+      refresh()
+    }
+    actions.append(button)
+  }
+  for (const name of allSponsors[key]) {
+    const label = element('label', 'sponsor-option')
+    const checkbox = element('input')
+    checkbox.type = 'checkbox'
+    checkbox.value = name
+    checkbox.checked = selected.includes(name)
+    checkbox.onchange = refresh
+    const logo = element('img')
+    logo.src = logos.get(name).toDataURL()
+    logo.alt = ''
+    label.append(checkbox, logo, element('span', '', name))
+    options.append(label)
+  }
+  field.dataset.row = key
+  field.append(legend, actions, options)
+  return field
+}
+
+async function editSponsors(card, selection, apply) {
+  const labels = copy[lang]
+  const dialog = byId('sponsor-editor')
+  const fields = byId('sponsor-rows')
+  const preview = byId('sponsor-preview').getContext('2d', { willReadFrequently: true })
+  const [base, logos] = await Promise.all([card.createImage(), loadSponsorLogos()])
+  const paper = new Map()
+  let draft
+  function refresh() {
+    draft = Object.fromEntries(Array.from(fields.children, field => [
+      field.dataset.row, Array.from(field.querySelectorAll('input:checked'), input => input.value),
+    ]))
+    preview.drawImage(base.canvas, 0, 0)
+    paintSponsors(preview, card, draft, paper)
+  }
+  fields.replaceChildren(...Object.entries(selection).map(([key, names]) => sponsorField(key, names, logos, refresh)))
+  fields.scrollTop = 0
+  byId('sponsor-title').textContent = labels.sponsors + ' · ' + card.title
+  byId('sponsor-close').setAttribute('aria-label', labels.close)
+  byId('sponsor-close').onclick = () => dialog.close()
+  byId('sponsor-reset').textContent = labels.reset
+  byId('sponsor-reset').onclick = () => {
+    for (const field of fields.children) {
+      for (const input of field.querySelectorAll('input')) input.checked = card.sponsors[field.dataset.row].includes(input.value)
+    }
+    refresh()
+  }
+  byId('sponsor-apply').textContent = labels.apply
+  byId('sponsor-apply').onclick = async () => {
+    dialog.inert = true
+    try {
+      const blob = await exportPoster(preview)
+      apply(draft, blob)
+      dialog.close()
+    } finally {
+      dialog.inert = false
+    }
+  }
+  dialog.onclose = () => {
+    fields.replaceChildren()
+    byId('sponsor-apply').onclick = null
+    byId('sponsor-reset').onclick = null
+    dialog.onclose = null
+  }
+  refresh()
+  dialog.showModal()
+}
+
+function renderCard(card) {
+  const { title, alt, filename } = card
   const section = element('section', 'court')
   const image = element('img', 'poster')
   image.alt = alt
@@ -164,18 +289,45 @@ function renderCard(title, alt, filename, createImage) {
   preview.disabled = true
   preview.setAttribute('aria-label', title)
   preview.append(image)
+  const actions = element('div', 'card-actions')
+  const edit = element('button', 'edit-sponsors', copy[lang].sponsors)
+  edit.disabled = true
+  edit.setAttribute('aria-label', copy[lang].sponsors + ' · ' + title)
   const save = element('a', 'save', copy[lang].loading)
-  section.append(preview, save)
+  actions.append(edit, save)
+  section.append(preview, actions)
 
-  createImage().then(blob => {
+  let selection = readSponsorSelection(card)
+  function display(blob) {
     if (!section.isConnected) return
     const file = new File([blob], filename, { type: blob.type })
     const url = URL.createObjectURL(file)
+    if (cardUrls.delete(image.src)) URL.revokeObjectURL(image.src)
     cardUrls.add(url)
     image.src = url
     preview.disabled = false
     preview.onclick = () => showPreview(image, file)
     saveLink(save, file, url)
+    edit.disabled = false
+  }
+  edit.onclick = async () => {
+    edit.disabled = true
+    try {
+      await editSponsors(card, selection, (next, blob) => {
+        selection = next
+        saveSponsorSelection(card, selection)
+        display(blob)
+      })
+    } finally {
+      edit.disabled = false
+    }
+  }
+  card.createImage().then(async ctx => {
+    if (selection !== card.sponsors) {
+      await loadSponsorLogos()
+      paintSponsors(ctx, card, selection)
+    }
+    display(await exportPoster(ctx))
   }).catch(() => {
     save.textContent = copy[lang].error
   })
@@ -195,7 +347,16 @@ function orderCards() {
   return (sheet?.courts || []).map(court => {
     const title = courtName(court.name)
     const filename = ['pergaopen', iso(day), venue.city, title].join('-').toLowerCase().replaceAll(' ', '-') + '.png'
-    return { title, alt: description(court), filename, createImage: () => makePoster(court, week.indexOf(day) + 1) }
+    const dayNumber = week.indexOf(day) + 1
+    const rows = rowPositions(court.matches.length, dayNumber)
+    const last = rows.at(-1)
+    return {
+      title, alt: description(court), filename, layout: 'court',
+      key: ['pergaopen', venue.source, sheet.date, court.name].join('/'),
+      sponsors: courtSponsors(dayNumber, courtSponsorLayout(court, dayNumber)),
+      firstRow: rows[0].top, end: last.top + last.height,
+      createImage: () => makePoster(court, dayNumber),
+    }
   })
 }
 
@@ -212,11 +373,13 @@ function drawCards() {
   const heading = [venue.city, event, labels.drawRounds[round]].join(' · ')
   const filename = ['pergaopen', venue.city, round, discipline].join('-').toLowerCase()
   const templates = drawArt[round + '-' + discipline]
+  const key = ['pergaopen', venue.source, round, discipline].join('/')
   if (!templates) {
     return [{
       title: labels.fullDraw,
       alt: [heading, ...matches.map(describePairing)].join('. '),
       filename: filename + '.png',
+      key, layout: 'opening', doubles: discipline === 'D', sponsors: drawSponsors('opening'),
       createImage: () => makeOpeningDraw(matches),
     }]
   }
@@ -226,8 +389,10 @@ function drawCards() {
     const title = labels.slides[index]
     const pairings = pages[index].map(describePairing)
     const alt = [heading, title, ...pairings].join('. ')
+    const layout = ['cover', 'left', 'right'][index]
     return {
       title, alt, filename: filename + '-' + (index + 1) + '.png',
+      key: key + '/' + layout, layout, sponsors: drawSponsors(layout),
       createImage: () => makeDrawPoster(template, pages[index]),
     }
   })
@@ -248,7 +413,7 @@ function renderCards(cards) {
   deck.classList.toggle('draws', isDraw)
   for (const url of cardUrls) URL.revokeObjectURL(url)
   cardUrls.clear()
-  deck.replaceChildren(...cards.map(card => renderCard(card.title, card.alt, card.filename, card.createImage)))
+  deck.replaceChildren(...cards.map(renderCard))
   if (cards.length) selectCourt(courtIndex)
 }
 

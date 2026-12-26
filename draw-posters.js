@@ -42,7 +42,7 @@ async function makeDrawPoster(template, matches) {
     await document.fonts.load('italic 500 54px "Roboto Condensed"')
     teams.forEach((team, index) => drawEntry(ctx, team, flags, x, positions[index], width, height))
   }
-  return exportPoster(ctx)
+  return ctx
 }
 
 // Opening rounds use one full bracket, with the two halves facing inwards.
@@ -72,10 +72,15 @@ function drawOpeningPaper(ctx, cover, left, right, doubles) {
   ctx.drawImage(bottomLeft, 62, 0, 285, 100, 26, 1179, 266, 93)
   ctx.drawImage(bottomRight, 660, 0, 357, 100, 754, 1179, 300, 84)
 
+  drawOpeningTitle(ctx, doubles, 235)
+}
+
+function drawOpeningTitle(ctx, doubles, y) {
   ctx.fillStyle = '#090909'
   ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
   ctx.font = 'italic 700 33px "Roboto Condensed"'
-  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, 235)
+  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, y)
 }
 
 function drawBranches(ctx, edge, direction, centers) {
@@ -165,5 +170,5 @@ async function makeOpeningDraw(matches) {
     })
     drawBranches(ctx, side ? x : x + width, side ? -1 : 1, centers)
   }
-  return exportPoster(ctx)
+  return ctx
 }

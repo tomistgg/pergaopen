@@ -186,6 +186,23 @@ a { text-decoration: none; }
 .open-card { display: block; width: 100%; background: white; box-shadow: 0 2px 9px #0e3c201a; }
 .poster { display: block; width: 100%; height: auto; }
 .poster:not([src]) { visibility: hidden; }
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 8px;
+}
+.edit-sponsors, .editor-actions button {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #c2d7c6;
+  border-radius: 6px;
+  color: var(--forest);
+  background: white;
+  font-weight: 750;
+  font-size: 14px;
+}
+.edit-sponsors:enabled:hover, #sponsor-reset:hover { background: #e7f2e7; border-color: var(--green); }
+.edit-sponsors:disabled { opacity: .6; cursor: default; }
 .save {
   display: flex;
   align-items: center;
@@ -210,13 +227,87 @@ body:has(dialog[open]) { overflow: hidden; }
   width: min(94vw, 72vh, 760px);
   max-height: 96dvh;
 }
-#preview::backdrop { background: #031a10d9; }
+#preview::backdrop, #sponsor-editor::backdrop { background: #031a10d9; }
 .preview-actions { display: flex; padding: 6px 12px; align-items: center; justify-content: space-between; }
 #save-preview { background: var(--forest); color: white; padding-inline: 16px; }
 #close-preview { width: 44px; height: 44px; font-size: 30px; line-height: 1; }
 #full-card { display: block; width: 100%; height: auto; }
 #save-help { font-size: 13px; padding: 12px; color: var(--muted); text-align: center; }
 
+#sponsor-editor {
+  width: min(1060px, 96vw);
+  max-height: 96dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  overflow: hidden;
+}
+#sponsor-editor[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: min(890px, 94dvh);
+}
+.editor-header, .editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 18px;
+  gap: 12px;
+}
+.editor-header { border-bottom: 1px solid var(--line); }
+.editor-header h2 { font-size: 18px; margin: 0; }
+#sponsor-close { width: 44px; height: 44px; font-size: 30px; line-height: 1; }
+.editor-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); min-height: 0; }
+.editor-preview { display: grid; place-items: center; padding: 16px; background: var(--paper); min-height: 0; }
+#sponsor-preview { width: min(100%, calc(75dvh - 128px), 540px); height: auto; box-shadow: 0 2px 9px #0e3c2024; }
+#sponsor-rows { overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.sponsor-field { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.sponsor-field:last-child { margin-bottom: 0; }
+.sponsor-field legend { font-weight: 800; font-size: 15px; padding: 0; }
+.row-actions { display: flex; justify-content: flex-end; gap: 18px; }
+.row-actions button { min-height: 36px; font-size: 13px; font-weight: 700; color: var(--forest); }
+.row-actions button:hover { text-decoration: underline; }
+.sponsor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sponsor-option {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  border: 1px solid var(--line);
+  padding: 7px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.sponsor-option:has(input:checked) { background: #edf6ec; border-color: #9ac9a5; }
+.sponsor-option img { object-fit: contain; width: 48px; height: 34px; }
+.sponsor-option input { margin: 0; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--forest); }
+.editor-actions { border-top: 1px solid var(--line); }
+.editor-actions button { flex: 1; }
+#sponsor-apply { background: var(--forest); color: white; }
+#sponsor-editor[inert] #sponsor-apply { opacity: .65; }
+
+@media (max-width: 850px) {
+  .card-actions { gap: 5px; }
+  .card-actions .save, .edit-sponsors { font-size: 13px; padding-inline: 5px; gap: 4px; }
+  .sponsor-options { grid-template-columns: 1fr; }
+  .sponsor-option img { width: 62px; }
+}
+@media (max-width: 650px) {
+  .editor-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .editor-preview { padding: 8px; }
+  #sponsor-preview { width: min(100%, 24dvh); }
+  .editor-header, .editor-actions { padding: 6px 12px; }
+  .editor-header h2 { font-size: 16px; }
+  #sponsor-rows { padding: 12px; }
+  .sponsor-field { margin-bottom: 16px; }
+  .sponsor-option { min-height: 46px; }
+  .sponsor-option img { height: 30px; }
+  .row-actions button { min-height: 40px; }
+}
 @media (min-width: 651px) and (max-width: 840px) {
   #courts:not(.draws) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #courts.draws { gap: 8px; }
