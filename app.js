@@ -119,6 +119,10 @@ const start = new Date(venue.days[0].date)
 const week = Array.from({ length: 8 }, (_, offset) => new Date(Date.UTC(
   start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset,
 )))
+const monday = week.find(date => date.getUTCDay() === 1)
+const practiceDays = Array.from({ length: 9 }, (_, index) => new Date(Date.UTC(
+  monday.getUTCFullYear(), monday.getUTCMonth(), monday.getUTCDate() - 2 + index,
+)))
 const iso = date => date.toISOString().slice(0, 10)
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
 const params = new URLSearchParams(location.search)
@@ -130,6 +134,9 @@ let discipline = params.get('discipline') === 'D' ? 'D' : 'S'
 let round = rounds.includes(params.get('round')) ? params.get('round') : rounds.findLast(key => draws[key]?.[discipline])
 let day = week.find(date => iso(date) === params.get('date')) ||
   week.find(date => iso(date) === today) || week.at(-1)
+const latestSheet = week.filter(sheetFor).at(-1)
+const defaultPracticeDay = practiceDays.find(date => iso(date) === today) || latestSheet || practiceDays.at(-1)
+let practiceDay = practiceDays.find(date => iso(date) === params.get('date')) || defaultPracticeDay
 let courtIndex = 0
 
 function element(tag, className, text) {
@@ -546,7 +553,7 @@ function drawCards() {
   })
 }
 
-const renderPractice = createPractice(venue, draws)
+const renderPractice = createPractice(venue, draws, iso(latestSheet || defaultPracticeDay))
 
 function renderCards(cards, emptyMessage) {
   const labels = copy[lang]
@@ -579,22 +586,30 @@ function render() {
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', button.dataset.lang === lang)
   }
-  byId('dates').setAttribute('aria-label', labels.dates)
-  byId('dates').replaceChildren(...week.map(date => {
+  renderDates()
+  byId('rounds').setAttribute('aria-label', labels.round)
+  renderRounds()
+  updateSelection()
+}
+
+function renderDates() {
+  const labels = copy[lang]
+  const dates = type === 'practice' ? practiceDays : week
+  const picker = byId('dates')
+  picker.classList.toggle('practice-dates', type === 'practice')
+  picker.setAttribute('aria-label', labels.dates)
+  picker.replaceChildren(...dates.map(date => {
     const button = element('button')
     const weekday = formatDate(date, { weekday: 'short' }).replace('.', '')
     button.append(element('span', '', weekday), element('strong', '', String(date.getUTCDate())))
     button.onclick = () => {
-      day = date
+      if (type === 'practice') practiceDay = date
+      else day = date
       courtIndex = 0
       updateSelection()
     }
     return button
   }))
-
-  byId('rounds').setAttribute('aria-label', labels.round)
-  renderRounds()
-  updateSelection()
 }
 
 function renderRounds() {
@@ -615,16 +630,17 @@ function renderRounds() {
 function updateSelection() {
   const labels = copy[lang]
   const isDraw = type === 'draws'
-  const isOrder = type === 'order'
+  const isPractice = type === 'practice'
   postType.value = type
-  byId('official').hidden = type === 'practice'
-  byId('practice').hidden = type !== 'practice'
-  byId('add-court').hidden = type !== 'practice'
-  byId('dates').hidden = !isOrder
+  byId('official').hidden = isPractice
+  byId('practice').hidden = !isPractice
+  byId('add-court').hidden = !isPractice
+  byId('dates').hidden = isDraw
   byId('rounds').hidden = !isDraw
   byId('discipline').hidden = !isDraw
-  const availableDates = week.filter(sheetFor)
-  if (!availableDates.includes(day)) day = availableDates.at(-1) || day
+  if (!sheetFor(day) && latestSheet) day = latestSheet
+  const dates = isPractice ? practiceDays : week
+  const selectedDate = isPractice ? practiceDay : day
   for (const button of byId('rounds').children) {
     button.setAttribute('aria-pressed', button.dataset.round === round)
   }
@@ -633,18 +649,18 @@ function updateSelection() {
     button.setAttribute('aria-pressed', button.dataset.discipline === discipline)
   }
   Array.from(byId('dates').children).forEach((button, index) => {
-    const date = week[index]
-    const available = availableDates.includes(date)
+    const date = dates[index]
+    const available = isPractice || Boolean(sheetFor(date))
     button.disabled = !available
     button.title = available ? '' : labels.pending
-    button.setAttribute('aria-pressed', available && date === day)
+    button.setAttribute('aria-pressed', available && date === selectedDate)
     const label = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
     button.setAttribute('aria-label', available ? label : label + ' · ' + labels.pending)
   })
   const pages = {
     order: { title: labels.title, empty: labels.missing, cards: orderCards, params: { date: iso(day) } },
     draws: { title: labels.drawTitle, empty: labels.noDraw, cards: drawCards, params: { round, discipline } },
-    practice: { title: 'Practice', cards: () => [] },
+    practice: { title: 'Practice', cards: () => [], params: { date: iso(practiceDay) } },
   }
   const page = pages[type]
   document.title = page.title + ' · Pergamino Open'
@@ -652,7 +668,7 @@ function updateSelection() {
   const query = new URLSearchParams({ type, ...page.params, lang })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
   renderCards(page.cards(), page.empty)
-  if (type === 'practice') renderPractice()
+  if (isPractice) renderPractice(iso(practiceDay))
 }
 
 for (const button of document.querySelectorAll('[data-lang]')) {
@@ -664,6 +680,7 @@ for (const button of document.querySelectorAll('[data-lang]')) {
 postType.onchange = event => {
   type = event.target.value
   courtIndex = 0
+  renderDates()
   updateSelection()
 }
 for (const button of byId('discipline').children) {

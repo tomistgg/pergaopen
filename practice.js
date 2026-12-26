@@ -252,8 +252,9 @@ function practiceCell(court, courtIndex, start, groups, save, redraw) {
   return cell
 }
 
-function createPractice(venue, draws) {
+function createPractice(venue, draws, legacyDate) {
   const key = ['pergaopen', venue.source, 'practice'].join('/')
+  const schedules = new Map()
   function newCourt(name = '', slots = {}) {
     for (const [start, slot] of Object.entries(slots)) {
       if (slot.type === 'training') slot.players = trainingParticipants(slot.players)
@@ -266,28 +267,44 @@ function createPractice(venue, draws) {
     }
     return { name, slots }
   }
-  let courts = [newCourt()]
-  try {
-    const saved = JSON.parse(localStorage.getItem(key))
-    if (Array.isArray(saved) && saved.every(court =>
-      typeof court === 'string' || (typeof court?.name === 'string' && court.slots && typeof court.slots === 'object'))) {
-      // The first version stored only the court names.
-      courts = saved.map(court => typeof court === 'string' ? newCourt(court) : newCourt(court.name, court.slots))
-    }
-  } catch {
-    // The practice table still works when storage is disabled.
-  }
-
-  function save() {
+  function courtsFor(date) {
+    if (schedules.has(date)) return schedules.get(date)
+    let courts = [newCourt()]
     try {
-      localStorage.setItem(key, JSON.stringify(courts))
+      const data = localStorage.getItem(key + '/' + date)
+      // The original undated schedule belongs to the last published day only.
+      const saved = JSON.parse(data ?? (date === legacyDate ? localStorage.getItem(key) : null))
+      if (Array.isArray(saved) && saved.every(court =>
+        typeof court === 'string' || (typeof court?.name === 'string' && court.slots && typeof court.slots === 'object'))) {
+        courts = saved.map(court => typeof court === 'string' ? newCourt(court) : newCourt(court.name, court.slots))
+      }
     } catch {
-      // Keep the current table in memory.
+      // The practice table still works when storage is disabled.
     }
+    schedules.set(date, courts)
+    return courts
   }
 
-  function render() {
+  function render(date) {
+    const courts = courtsFor(date)
     const labels = copy[lang]
+    const redraw = () => render(date)
+    function save() {
+      try {
+        localStorage.setItem(key + '/' + date, JSON.stringify(courts))
+      } catch {
+        // Keep the current table in memory.
+      }
+    }
+
+    byId('add-court').onclick = () => {
+      courts.push(newCourt())
+      save()
+      redraw()
+      const input = byId('practice').querySelector('th:last-child input')
+      input.focus()
+      input.scrollIntoView({ block: 'nearest', inline: 'end' })
+    }
     byId('add-court').textContent = '+ ' + labels.addCourt
     byId('practice').hidden = !courts.length
     byId('empty').hidden = courts.length > 0
@@ -299,7 +316,7 @@ function createPractice(venue, draws) {
       return
     }
 
-    const groups = practiceMatchGroups(venue, draws, iso(day))
+    const groups = practiceMatchGroups(venue, draws, date)
     table.style.setProperty('--court-count', courts.length)
     const time = element('th', '', labels.time)
     time.scope = 'col'
@@ -330,7 +347,7 @@ function createPractice(venue, draws) {
         if (occupied && !window.confirm(labels.confirmDeleteCourt(name()))) return
         courts.splice(index, 1)
         save()
-        render()
+        redraw()
         const remaining = table.querySelectorAll('.delete-court')
         const next = remaining[Math.min(index, courts.length - 1)] || byId('add-court')
         next.focus({ preventScroll: true })
@@ -351,7 +368,7 @@ function createPractice(venue, draws) {
       row.append(interval)
       courts.forEach((court, index) => {
         if (start < coveredUntil[index]) return
-        const cell = practiceCell(court, index, start, groups, save, render)
+        const cell = practiceCell(court, index, start, groups, save, redraw)
         coveredUntil[index] = start + cell.rowSpan * practiceStep
         row.append(cell)
       })
@@ -360,13 +377,5 @@ function createPractice(venue, draws) {
     table.tBodies[0].replaceChildren(...rows)
   }
 
-  byId('add-court').onclick = () => {
-    courts.push(newCourt())
-    save()
-    render()
-    const input = byId('practice').querySelector('th:last-child input')
-    input.focus()
-    input.scrollIntoView({ block: 'nearest', inline: 'end' })
-  }
   return render
 }

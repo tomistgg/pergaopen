@@ -192,7 +192,7 @@ a { text-decoration: none; }
 #practice {
   --time-width: 144px;
   --court-width: 230px;
-  max-height: calc(100dvh - 210px);
+  max-height: max(180px, calc(100dvh - 266px));
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -674,7 +674,7 @@ body:has(dialog[open]) { overflow: hidden; }
   #practice {
     --time-width: 112px;
     container-type: inline-size;
-    max-height: calc(100dvh - 176px);
+    max-height: max(180px, calc(100dvh - 224px));
     scroll-snap-type: x mandatory;
     scroll-padding-left: var(--time-width);
   }
@@ -713,6 +713,8 @@ body:has(dialog[open]) { overflow: hidden; }
   #post-type { font-size: 13px; }
   #rounds { grid-auto-columns: auto; }
   #rounds button { font-size: clamp(11px, 3.25vw, 12px); padding-inline: 3px; }
+  .practice-dates span { font-size: 9px; letter-spacing: 0; }
+  .practice-dates strong { font-size: 18px; }
   #official { font-size: 11px; }
 }
 
