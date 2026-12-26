@@ -126,15 +126,22 @@ function rowPositions(count, dayNumber) {
   }))
 }
 
+function paintFlag(ctx, image, x, y, width, height) {
+  if (image) {
+    ctx.drawImage(image, x, y, width, height)
+  } else {
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(x, y, width, height)
+  }
+}
+
 function drawFlag(ctx, image, right, y, height, width, green, edge = right ? 1045 : 30) {
   const x = right ? edge - width : edge
-  if (image) {
-    ctx.globalAlpha = 0.68
-    ctx.drawImage(image, x, y, width, height)
-    ctx.globalAlpha = 1
-  }
+  ctx.globalAlpha = 0.68
+  paintFlag(ctx, image, x, y, width, height)
+  ctx.globalAlpha = 1
   const gradient = ctx.createLinearGradient(x, 0, x + width, 0)
-  gradient.addColorStop(right ? 1 : 0, image ? 'transparent' : '#a8b29e')
+  gradient.addColorStop(right ? 1 : 0, 'transparent')
   gradient.addColorStop(right ? 0 : 1, green)
   ctx.fillStyle = gradient
   ctx.fillRect(x, y, width, height)
@@ -198,7 +205,7 @@ function drawCourtName(ctx, art, name, layout, top, scale) {
 }
 
 async function playerFlags(players) {
-  // Pergamino uses the neutral fade for players competing without a national flag.
+  // Pergamino uses a plain white flag for players competing without a national flag.
   const codes = new Set(players.map(player => player.flag))
   const visible = [...codes].filter(code => code !== 'ru' && code !== 'by' && Object.hasOwn(posterArt.flags, code))
   return new Map(await Promise.all(visible.map(async code => [code, await loadImage(posterArt.flags[code])])))
