@@ -41,9 +41,25 @@ function practiceMatchGroups(venue, draws, date) {
   return groups
 }
 
+const practiceStart = 7 * 60
+const practiceEnd = 22 * 60
+const practiceStep = 30
+const matchLimit = 3 * 60
+
 function practiceTime(minutes) {
   const hours = String(Math.floor(minutes / 60)).padStart(2, '0')
   return hours + (minutes % 60 ? ':30' : ':00')
+}
+
+function practiceInterval(start, duration) {
+  return practiceTime(start) + ' – ' + practiceTime(start + duration)
+}
+
+function availableMatchMinutes(court, start) {
+  const limit = Math.min(matchLimit, practiceEnd - start)
+  let duration = practiceStep
+  while (duration < limit && !court.slots[start + duration]) duration += practiceStep
+  return duration
 }
 
 function practiceMatchLabel(teams) {
@@ -60,12 +76,35 @@ function choosePracticeMatch(groups, select) {
     const roundName = stage === 'FR' ? labels.rounds.FR : labels.drawRounds[stage]
     choices.push(element('h3', 'practice-round', event + ' · ' + roundName))
     for (const teams of matches) {
-      const button = pickerChoice('', () => select({ type: 'match', teams }))
+      const button = pickerChoice('', () => select(teams))
       button.append(practiceMatchLabel(teams))
       choices.push(button)
     }
   }
   showPicker(labels.match, choices)
+}
+
+function chooseMatchDuration(court, start, teams, select, back) {
+  const labels = copy[lang]
+  const available = availableMatchMinutes(court, start)
+  const options = [practiceMatchLabel(teams)]
+  for (let duration = practiceStep; duration <= matchLimit; duration += practiceStep) {
+    const hours = Math.floor(duration / 60)
+    const length = [hours ? hours + ' h' : '', duration % 60 ? '30 min' : ''].filter(Boolean).join(' ')
+    const button = pickerChoice(length, () => select({ type: 'match', teams, duration }))
+    button.setAttribute('aria-label', length + ' · ' + practiceInterval(start, duration))
+    button.classList.add('duration-choice')
+    button.append(element('span', '', practiceInterval(start, duration)))
+    button.disabled = duration > available
+    if (court.slots[start]?.type === 'match') {
+      button.setAttribute('aria-pressed', (court.slots[start].duration || practiceStep) === duration)
+    }
+    options.push(button)
+  }
+  if (available < matchLimit) {
+    options.push(element('p', 'duration-limit', labels.availableUntil + ' ' + practiceTime(start + available)))
+  }
+  showPicker(labels.matchDuration, options, { action: back })
 }
 
 const trainingCoaches = ['COACH 1', 'COACH 2']
@@ -138,17 +177,26 @@ function trainingLabel(players) {
   return list
 }
 
-function practiceCell(court, courtIndex, start, interval, groups, save) {
+function practiceCell(court, courtIndex, start, groups, save, redraw) {
   const labels = copy[lang]
   const cell = element('td')
-  const title = () => (court.name || labels.court + ' ' + (courtIndex + 1)) + ' · ' + interval
   const stored = () => court.slots[start]
+  const title = () => (court.name || labels.court + ' ' + (courtIndex + 1)) +
+    ' · ' + practiceInterval(start, stored()?.duration || practiceStep)
 
   function commit(value) {
+    const previousDuration = stored()?.duration || practiceStep
     if (value) court.slots[start] = value
     else delete court.slots[start]
     save()
-    render(value)
+    if (previousDuration !== (value?.duration || practiceStep)) redraw()
+    else render(value)
+  }
+
+  function pickMatch() {
+    choosePracticeMatch(groups, teams => {
+      chooseMatchDuration(court, start, teams, commit, { label: labels.backToMatches, run: pickMatch })
+    })
   }
 
   function editTraining() {
@@ -159,7 +207,7 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
 
   function chooseActivity() {
     const options = [
-      pickerChoice(labels.match, () => choosePracticeMatch(groups, commit)),
+      pickerChoice(labels.match, pickMatch),
       pickerChoice(labels.training, editTraining),
       pickerChoice(labels.maintenance, () => commit({ type: 'maintenance' })),
     ]
@@ -168,8 +216,11 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
   }
 
   function open() {
-    if (stored()?.type === 'training') editTraining()
-    else chooseActivity()
+    const entry = stored()
+    if (entry?.type === 'training') editTraining()
+    else if (entry?.type === 'match') {
+      chooseMatchDuration(court, start, entry.teams, commit, { label: labels.changeActivity, run: chooseActivity })
+    } else chooseActivity()
   }
 
   function render(value) {
@@ -179,6 +230,9 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
       button.classList.add('maintenance')
       button.textContent = labels.maintenance
     } else if (value?.type === 'match') {
+      if (value.duration > practiceStep) {
+        button.append(element('span', 'match-time', practiceInterval(start, value.duration)))
+      }
       button.append(practiceMatchLabel(value.teams))
     } else if (value?.type === 'training') {
       button.classList.add('training')
@@ -193,6 +247,7 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
   cell.onclick = event => {
     if (event.target === cell) open()
   }
+  if (stored()?.duration > practiceStep) cell.rowSpan = stored().duration / practiceStep
   render(stored())
   return cell
 }
@@ -200,8 +255,14 @@ function practiceCell(court, courtIndex, start, interval, groups, save) {
 function createPractice(venue, draws) {
   const key = ['pergaopen', venue.source, 'practice'].join('/')
   function newCourt(name = '', slots = {}) {
-    for (const slot of Object.values(slots)) {
+    for (const [start, slot] of Object.entries(slots)) {
       if (slot.type === 'training') slot.players = trainingParticipants(slot.players)
+      if (slot.type === 'match') {
+        // Older matches occupied one slot. Keep adjacent activities visible on reload.
+        const duration = slot.duration || practiceStep
+        slot.duration = Number.isInteger(duration) && duration > 0 && duration % practiceStep === 0
+          ? Math.min(duration, availableMatchMinutes({ slots }, Number(start))) : practiceStep
+      }
     }
     return { name, slots }
   }
@@ -282,12 +343,18 @@ function createPractice(venue, draws) {
     table.tHead.rows[0].replaceChildren(time, ...headers)
 
     const rows = []
-    for (let start = 7 * 60; start < 22 * 60; start += 30) {
+    const coveredUntil = courts.map(() => practiceStart)
+    for (let start = practiceStart; start < practiceEnd; start += practiceStep) {
       const row = element('tr')
-      const interval = element('th', '', practiceTime(start) + ' – ' + practiceTime(start + 30))
+      const interval = element('th', '', practiceInterval(start, practiceStep))
       interval.scope = 'row'
-      const cells = courts.map((court, index) => practiceCell(court, index, start, interval.textContent, groups, save))
-      row.append(interval, ...cells)
+      row.append(interval)
+      courts.forEach((court, index) => {
+        if (start < coveredUntil[index]) return
+        const cell = practiceCell(court, index, start, groups, save, render)
+        coveredUntil[index] = start + cell.rowSpan * practiceStep
+        row.append(cell)
+      })
       rows.push(row)
     }
     table.tBodies[0].replaceChildren(...rows)
