@@ -284,9 +284,10 @@ function sponsorRowLabel(key) {
 }
 
 function readSponsorSelection(card) {
-  if (sponsorSelections.has(card.sponsorKey)) return sponsorSelections.get(card.sponsorKey)
+  if (sponsorSelections.has(card.key)) return sponsorSelections.get(card.key)
   try {
-    const saved = JSON.parse(localStorage.getItem(card.sponsorKey))
+    // The first WTARG version stored its own selection. Reuse it if it was the only one saved.
+    const saved = JSON.parse(localStorage.getItem(card.key) ?? localStorage.getItem(card.key + '/wtarg'))
     // Earlier covers had only the four black rows.
     const rows = card.layout === 'cover' ? { upper: [], lower: [], ...saved } : saved
     if (rows && Object.keys(card.sponsors).every(key => Array.isArray(rows[key]))) return rows
@@ -298,13 +299,14 @@ function readSponsorSelection(card) {
 
 function saveSponsorSelection(card, selection) {
   const reset = Object.keys(card.sponsors).every(key => sameSponsors(card.sponsors[key], selection[key]))
-  sponsorSelections.set(card.sponsorKey, reset ? card.sponsors : selection)
+  sponsorSelections.set(card.key, reset ? card.sponsors : selection)
   try {
     if (reset) {
-      localStorage.removeItem(card.sponsorKey)
+      localStorage.removeItem(card.key)
     } else {
-      localStorage.setItem(card.sponsorKey, JSON.stringify(selection))
+      localStorage.setItem(card.key, JSON.stringify(selection))
     }
+    localStorage.removeItem(card.key + '/wtarg')
   } catch {
     // Keep the new image available for download in this session.
   }
@@ -337,7 +339,8 @@ function sponsorField(key, selected, refresh, thumbnails) {
     if (!thumbnails.has(mark)) thumbnails.set(mark, mark.toDataURL())
     logo.src = thumbnails.get(mark)
     logo.alt = ''
-    label.append(checkbox, logo, element('span', '', name))
+    const title = mark === wtargLogo ? brandOptions.wtarg.title : name
+    label.append(checkbox, logo, element('span', '', title))
     options.append(label)
   }
   field.dataset.row = key
@@ -422,11 +425,6 @@ async function editSponsors(card, selection, apply, initialRow = 'top') {
 
 function renderCard(card) {
   const { title, filename } = card
-  // Player edits follow the match, while each brand has its own sponsor selection.
-  card.sponsorKey = brand === 'wtarg' ? card.key + '/wtarg' : card.key
-  if (brand === 'wtarg') {
-    for (const key of Object.keys(card.sponsors)) card.sponsors[key] = []
-  }
   const section = element('section', 'court')
   const image = element('img', 'poster')
   image.alt = card.alt

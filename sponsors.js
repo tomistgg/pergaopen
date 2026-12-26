@@ -72,6 +72,7 @@ function sponsorNames(row) {
 }
 
 function logoForRow(row, name) {
+  if (brand === 'wtarg' && row === 'top' && name === 'Pergamino Open') return wtargLogo
   const logo = uploadedSponsors.get(name)
   if (row !== 'upper' && row !== 'lower') return logo.black
   return brand === 'wtarg' ? logo.blue : logo.green
@@ -163,7 +164,7 @@ function loadSponsorLogos() {
 
 function drawSponsorRow(ctx, key, names, center, height) {
   const marks = names.map(name => logoForRow(key, name))
-  if (brand === 'wtarg' && key === 'top') marks.unshift(wtargLogo)
+  if (brand === 'wtarg' && key === 'top' && !marks.includes(wtargLogo)) marks.unshift(wtargLogo)
   if (!marks.length) return
   const gap = Math.min(65, 230 / marks.length)
   const sizes = marks.map(mark => Math.min(1, height / mark.height, 260 / mark.width))
