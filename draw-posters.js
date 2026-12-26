@@ -119,12 +119,9 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
   gradient.addColorStop(0, green)
   gradient.addColorStop(1, '#075332')
   ctx.fillStyle = gradient
-  ctx.beginPath()
-  ctx.roundRect(x, y, width, height, 10)
-  ctx.fill()
+  ctx.fillRect(x, y, width, height)
 
   ctx.save()
-  ctx.clip()
   const nameWidth = width - nameInset - (tag ? 68 : 16)
   team.forEach((player, index) => {
     const top = y + Math.round(index * row)
