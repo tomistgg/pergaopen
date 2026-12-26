@@ -11,6 +11,7 @@
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
     court: 'Cancha', center: 'Cancha central', unassigned: 'Cancha por confirmar',
     previous: 'Cancha anterior', next: 'Cancha siguiente',
+    noSponsors: 'No hay logos disponibles.',
     sponsors: 'Sponsors', reset: 'Restablecer', apply: 'Aplicar', all: 'Todos', none: 'Ninguno',
     sponsorRows: {
       top: 'Negro superior · Fila 1', header: 'Negro superior · Fila 2',
@@ -41,6 +42,7 @@
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
     court: 'Court', center: 'Centre Court', unassigned: 'Court to be confirmed',
     previous: 'Previous court', next: 'Next court',
+    noSponsors: 'No logos available.',
     sponsors: 'Sponsors', reset: 'Reset', apply: 'Apply', all: 'All', none: 'None',
     sponsorRows: {
       top: 'Top black · Row 1', header: 'Top black · Row 2',
@@ -230,30 +232,37 @@ async function editSponsors(card, selection, apply) {
   const labels = copy[lang]
   const dialog = byId('sponsor-editor')
   const fields = byId('sponsor-rows')
-  const preview = byId('sponsor-preview').getContext('2d', { willReadFrequently: true })
-  const [base] = await Promise.all([card.createImage(), loadSponsorLogos()])
-  const paper = new Map()
+  const preview = byId('sponsor-preview').getContext('2d')
+  const base = await card.createImage()
   let draft
   function refresh() {
-    draft = Object.fromEntries(Array.from(fields.children, field => [
-      field.dataset.row, Array.from(field.querySelectorAll('input:checked'), input => input.value),
-    ]))
+    draft = { ...selection }
+    for (const field of fields.querySelectorAll('fieldset')) {
+      draft[field.dataset.row] = Array.from(field.querySelectorAll('input:checked'), input => input.value)
+    }
     preview.drawImage(base.canvas, 0, 0)
-    paintSponsors(preview, card, draft, paper)
+    paintSponsors(preview, card, draft)
   }
-  fields.replaceChildren(...Object.entries(selection).map(([key, names]) => sponsorField(key, names, refresh)))
+  const visible = Object.entries(selection).filter(([key]) => sponsorNames(key).length)
+  if (visible.length) {
+    fields.replaceChildren(...visible.map(([key, names]) => sponsorField(key, names, refresh)))
+  } else {
+    fields.replaceChildren(element('p', '', labels.noSponsors))
+  }
   fields.scrollTop = 0
   byId('sponsor-title').textContent = labels.sponsors + ' · ' + card.title
   byId('sponsor-close').setAttribute('aria-label', labels.close)
   byId('sponsor-close').onclick = () => dialog.close()
   byId('sponsor-reset').textContent = labels.reset
+  byId('sponsor-reset').disabled = !visible.length
   byId('sponsor-reset').onclick = () => {
-    for (const field of fields.children) {
+    for (const field of fields.querySelectorAll('fieldset')) {
       for (const input of field.querySelectorAll('input')) input.checked = card.sponsors[field.dataset.row].includes(input.value)
     }
     refresh()
   }
   byId('sponsor-apply').textContent = labels.apply
+  byId('sponsor-apply').disabled = !visible.length
   byId('sponsor-apply').onclick = async () => {
     dialog.inert = true
     try {
@@ -272,7 +281,8 @@ async function editSponsors(card, selection, apply) {
     byId('sponsor-reset').onclick = null
     dialog.onclose = null
   }
-  refresh()
+  if (visible.length) refresh()
+  else preview.drawImage(base.canvas, 0, 0)
   dialog.showModal()
 }
 
@@ -295,7 +305,7 @@ function renderCard(card) {
   actions.append(edit, save)
   section.append(preview, actions)
 
-  let selection = readSponsorSelection(card)
+  let selection
   function display(blob) {
     if (!section.isConnected) return
     const file = new File([blob], filename, { type: blob.type })
@@ -320,14 +330,16 @@ function renderCard(card) {
       edit.disabled = false
     }
   }
-  card.createImage().then(async ctx => {
-    if (selection !== card.sponsors) {
-      await loadSponsorLogos()
-      selection = Object.fromEntries(Object.keys(card.sponsors).map(key => [
-        key, sponsorNames(key).filter(name => selection[key].includes(name)),
-      ]))
-      paintSponsors(ctx, card, selection)
+  Promise.all([card.createImage(), loadSponsorLogos()]).then(async ([ctx]) => {
+    const rows = Object.keys(card.sponsors)
+    for (const key of rows) {
+      card.sponsors[key] = card.sponsors[key].filter(name => uploadedSponsors.has(name))
     }
+    const saved = readSponsorSelection(card)
+    selection = Object.fromEntries(rows.map(key => [
+      key, sponsorNames(key).filter(name => saved[key].includes(name)),
+    ]))
+    paintSponsors(ctx, card, selection)
     display(await exportPoster(ctx))
   }).catch(() => {
     save.textContent = copy[lang].error
@@ -355,7 +367,7 @@ function orderCards() {
       title, alt: description(court), filename, layout: 'court',
       key: ['pergaopen', venue.source, sheet.date, court.name].join('/'),
       sponsors: courtSponsors(dayNumber, courtSponsorLayout(court, dayNumber)),
-      firstRow: rows[0].top, end: last.top + last.height,
+      end: last.top + last.height,
       createImage: () => makePoster(court, dayNumber),
     }
   })
@@ -380,7 +392,7 @@ function drawCards() {
       title: labels.fullDraw,
       alt: [heading, ...matches.map(describePairing)].join('. '),
       filename: filename + '.png',
-      key, layout: 'opening', doubles: discipline === 'D', sponsors: drawSponsors('opening'),
+      key, layout: 'opening', sponsors: drawSponsors('opening'),
       createImage: () => makeOpeningDraw(matches),
     }]
   }
@@ -393,7 +405,7 @@ function drawCards() {
     const layout = ['cover', 'left', 'right'][index]
     return {
       title, alt, filename: filename + '-' + (index + 1) + '.png',
-      key: key + '/' + layout, layout, sponsors: drawSponsors(layout),
+      key: key + '/' + layout, layout, sponsors: drawSponsors(layout), emblem: template.emblem,
       createImage: () => makeDrawPoster(template, pages[index]),
     }
   })

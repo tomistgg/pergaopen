@@ -46,8 +46,7 @@ async function makeDrawPoster(template, matches) {
 }
 
 // Opening rounds use one full bracket, with the two halves facing inwards.
-function drawOpeningPaper(ctx, cover, left, right, doubles) {
-  // Keep the original sponsors and clubhouse photograph above and below the draw.
+function drawOpeningPaper(ctx, cover, doubles) {
   crop(ctx, cover, 0, 0, 1080, 178, 0, 0)
   ctx.drawImage(cover, 0, 178, 1080, 342, 0, 178, 1080, 522)
   // Blend the clubhouse into the green mural across the middle of the bracket.
@@ -63,24 +62,12 @@ function drawOpeningPaper(ctx, cover, left, right, doubles) {
   ctx.restore()
   crop(ctx, cover, 0, 1170, 1080, 180, 0, 1170)
 
-  const topLeft = sponsorMarks(left, 50, 80)
-  const topRight = sponsorMarks(right, 50, 80)
-  ctx.drawImage(topLeft, 65, 0, 430, 80, 24, 200, 247, 46)
-  ctx.drawImage(topRight, 565, 0, 450, 80, 800, 200, 256, 46)
-  const bottomLeft = sponsorMarks(left, 1220, 100)
-  const bottomRight = sponsorMarks(right, 1220, 100)
-  ctx.drawImage(bottomLeft, 62, 0, 285, 100, 26, 1179, 266, 93)
-  ctx.drawImage(bottomRight, 660, 0, 357, 100, 754, 1179, 300, 84)
 
-  drawOpeningTitle(ctx, doubles, 235)
-}
-
-function drawOpeningTitle(ctx, doubles, y) {
   ctx.fillStyle = '#090909'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   ctx.font = 'italic 700 33px "Roboto Condensed"'
-  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, y)
+  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, 201)
 }
 
 function drawBranches(ctx, edge, direction, centers) {
@@ -145,7 +132,7 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
 }
 
 async function makeOpeningDraw(matches) {
-  const [cover, left, right] = await Promise.all(drawArt['R16-S'].map(template => loadImage(template.src)))
+  const cover = await loadImage(drawArt['R16-S'][0].src)
   const flags = await playerFlags(matches.flat(2))
   await Promise.all([
     document.fonts.load('italic 500 41px "Roboto Condensed"'),
@@ -153,7 +140,7 @@ async function makeOpeningDraw(matches) {
   ])
   const ctx = posterCanvas()
   const doubles = matches[0][0].length === 2
-  drawOpeningPaper(ctx, cover, left, right, doubles)
+  drawOpeningPaper(ctx, cover, doubles)
 
   const width = 429
   const height = doubles ? 91 : 45

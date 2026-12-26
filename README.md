@@ -6,7 +6,7 @@ Open `index.html` in a browser to view the Order of Play in Spanish or English. 
 
 The **Sponsors** button edits each image separately. Upload a PNG, JPEG or WebP to the shared Pergamino Open sponsor folder in Google Drive. Use the sponsor's name as the filename, such as `Club Norte.png`. A transparent PNG gives the clearest print. Use one file per sponsor. New logos are optional in each row and take the row's ink color.
 
-GitHub Actions checks the folder every 15 minutes and publishes changes to GitHub Pages. The workflow reads the folder with a dedicated Google service account. It includes the images and their names in the public site, along with the built-in logos. The shared logos load on the hosted site. A local copy opened directly from disk uses the original artwork.
+GitHub Actions checks the folder every 15 minutes and publishes changes to GitHub Pages. The workflow reads the folder with a dedicated Google service account. The public site loads sponsor logos exclusively from the Drive catalog. A removed file disappears from the selectors, default layouts and saved selections after a successful sync and page reload. Opening the site directly from disk produces sponsor-free images.
 
 ## 20–27 December 2026
 
@@ -19,7 +19,7 @@ The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available p
 
 ## Draw graphics
 
-`draw-data.js` stores the official matchups in bracket order by tournament key, round and discipline. `draw-posters.js` uses the original covers and sponsor artwork in `assets/draw-art.js`, adding names and flags for each half of the draw. The opening rounds each have a single two-sided bracket with the original Pergamino Open sponsor artwork. The later rounds use three images in posting order.
+`draw-data.js` stores the official matchups in bracket order by tournament key, round and discipline. `draw-posters.js` uses the original cover and bracket backgrounds in `assets/draw-art.js`, adding names and flags for each half of the draw. The opening rounds each have a single two-sided bracket with the selected Drive logos. The later rounds use three images in posting order.
 
 - Singles round of 32 and doubles round of 16 use the [two-column bracket reference](https://www.instagram.com/p/DfIVU6xG-J_/?img_index=1).
 - Singles [round of 16](https://www.instagram.com/p/DbZZUdpEePo/?img_index=2), [quarterfinals](https://www.instagram.com/p/DbboALxERh5/?img_index=1) and [semifinals](https://www.instagram.com/p/DbeUDk1EaMe/?img_index=1)
@@ -27,7 +27,7 @@ The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available p
 
 ## Court graphics
 
-`poster.js` draws each court from the chosen day's matches in `schedule.js`. The artwork in `assets/poster-art.js` contains the original daily headers, sponsor strips, clubhouse background, lettering and flags. The images use Spanish labels in both languages to match the Instagram posts. The canvas uses the original artwork for the central court and courts 1, 4 and 6. Other courts use the court 4 sponsor layout with their own court name. Five- and six-match schedules use shorter rows.
+`poster.js` draws each court from the chosen day's matches in `schedule.js`. The artwork in `assets/poster-art.js` contains the original daily headers, clubhouse background, lettering and flags. The images use Spanish labels in both languages to match the Instagram posts. The canvas uses the original artwork for the central court and courts 1, 4 and 6. Other courts use the court 4 sponsor layout with their own court name. Five- and six-match schedules use shorter rows.
 
 The eight references are the [day 1](https://www.instagram.com/p/DbO_k48EZhl/?img_index=1), [day 2](https://www.instagram.com/p/DbRZtkDkX3M/?img_index=1), [day 3](https://www.instagram.com/p/DbUFKS_kSe5/?img_index=1), [day 4](https://www.instagram.com/p/DbWvxR-EQtr/?img_index=1), [day 5](https://www.instagram.com/p/DbZMuohEQdW/?img_index=1), [day 6](https://www.instagram.com/p/Dbb9b16kdlW/?img_index=1), [day 7](https://www.instagram.com/p/DbeXqeaEYJ0/?img_index=1) and [final day](https://www.instagram.com/p/DbhAgvBRT-D/) posts. The weekly schedule uses the seven daily headers. The final day's ceremony programme was specific to Pergamino.
 

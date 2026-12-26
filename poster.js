@@ -1,4 +1,4 @@
-﻿// The artwork sheets contain the original header, court sponsors, paper and lettering.
+﻿// The artwork sheets contain the original headers, paper and lettering.
 // Keeping them local also allows a browser to export the card when opened from disk.
 const artworkImages = new Map()
 
@@ -38,21 +38,21 @@ const loadPosterArt = (() => {
   return () => {
     ready ??= Promise.all([
       loadImage(posterArt.paper),
-      loadImage(posterArt.sponsors),
+      loadImage(posterArt.labels),
       document.fonts.load('italic 300 38px "Roboto Condensed"'),
       document.fonts.load('italic 900 24px "Kanit"'),
-    ]).then(([paper, sponsors]) => ({
-      paper, sponsors,
-      start: lettering(sponsors, 0, 1836, 91, 27),
-      next: lettering(sponsors, 100, 1836, 187, 23),
-      before: lettering(sponsors, 295, 1836, 195, 22),
-      rest: lettering(sponsors, 495, 1836, 390, 20),
-      versus: lettering(sponsors, 905, 1836, 70, 66, true),
+    ]).then(([paper, labels]) => ({
+      paper,
+      start: lettering(labels, 0, 0, 91, 27),
+      next: lettering(labels, 100, 0, 187, 23),
+      before: lettering(labels, 295, 0, 195, 22),
+      rest: lettering(labels, 495, 0, 390, 20),
+      versus: lettering(labels, 905, 0, 70, 66, true),
       courts: [
-        lettering(sponsors, 0, 1904, 257, 27),
-        lettering(sponsors, 266, 1904, 142, 27),
-        lettering(sponsors, 417, 1904, 151, 27),
-        lettering(sponsors, 574, 1904, 151, 27),
+        lettering(labels, 0, 68, 257, 27),
+        lettering(labels, 266, 68, 142, 27),
+        lettering(labels, 417, 68, 151, 27),
+        lettering(labels, 574, 68, 151, 27),
       ],
     }))
     return ready
@@ -66,53 +66,11 @@ function courtLayout(name) {
   return 3
 }
 
-function sponsorMarks(sheet, y, height) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1080
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  crop(ctx, sheet, 0, y, 1080, height, 0, 0)
-  const pixels = ctx.getImageData(0, 0, 1080, height)
-  const data = pixels.data
-  for (let i = 0; i < data.length; i += 4) {
-    // The logos use green ink. Keep their outlines and let the existing paper show through.
-    const green = data[i + 1] - data[i]
-    data[i + 3] = green > 14 ? (240 - data[i]) * 2 : 0
-  }
-  ctx.putImageData(pixels, 0, 0)
-  return canvas
-}
-
-function drawPaper(ctx, art, dayNumber, layout, end) {
-  const { paper, sponsors } = art
-  const early = dayNumber <= 2
+function drawPaper(ctx, paper, dayNumber) {
   crop(ctx, paper, 0, 885 + (dayNumber - 1) * 328, 1080, 328, 0, 0)
+  crop(ctx, paper, 0, 3181, 1080, 138, 0, 328)
   crop(ctx, paper, 0, 0, 1080, 885, 0, 465)
-  if (dayNumber === 1) {
-    const upper = 600 + layout * 128
-    crop(ctx, sponsors, 0, upper, 1080, 128, 0, 328)
-    ctx.drawImage(sponsors, 0, upper + 126, 1080, 2, 0, 456, 1080, 9)
-  } else if (dayNumber === 2) {
-    crop(ctx, sponsors, 0, 1932 + layout * 140, 1080, 140, 0, 328)
-  } else {
-    crop(ctx, paper, 0, 3181 + layout * 138, 1080, 138, 0, 328)
-  }
-  if (early) crop(ctx, sponsors, 0, 1374, 1080, 182, 0, 1168)
-  const combined = dayNumber >= 6 && layout < 2
-  let offset = layout * 150
-  let height = 150
-  if (combined) {
-    offset = 1112 + layout * 131
-    height = 131
-  } else if (early && layout < 2) {
-    offset = 1556 + layout * 138
-    height = 138
-  }
-  if (end === 1030) {
-    crop(ctx, sponsors, 0, offset, 1080, height, 0, end)
-  } else {
-    ctx.drawImage(sponsorMarks(sponsors, offset, height), 0, end)
-  }
+  if (dayNumber <= 2) crop(ctx, paper, 0, 3319, 1080, 182, 0, 1168)
 }
 
 function rowPositions(count, dayNumber) {
@@ -234,11 +192,9 @@ async function makePoster(court, dayNumber) {
   const flags = await playerFlags(court.matches.flatMap(match => match.teams.flat()))
   const ctx = posterCanvas()
   const rows = rowPositions(court.matches.length, dayNumber)
-  const last = rows.at(-1)
   const layout = courtLayout(court.name)
-  const sponsors = courtSponsorLayout(court, dayNumber)
   const green = dayNumber <= 2 ? '#3b6639' : '#096232'
-  drawPaper(ctx, art, dayNumber, sponsors, last.top + last.height)
+  drawPaper(ctx, art.paper, dayNumber)
   court.matches.forEach((match, index) => {
     const { top, height } = rows[index]
     const scale = index === 0 || height > 120 ? 1 : Math.min(0.95, height / 96)
