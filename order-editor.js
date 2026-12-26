@@ -99,48 +99,50 @@ function drawEditor(card, matches, template, heading) {
   }
 }
 
-function showPlayerPicker(field, change) {
+function playerFlag(code) {
+  const source = flagSource(code)
+  const flag = element(source ? 'img' : 'span', 'picker-flag')
+  if (source) {
+    flag.src = source
+    flag.alt = ''
+  }
+  return flag
+}
+
+function pickerChoice(text, select) {
+  const button = element('button', 'picker-choice', text)
+  button.type = 'button'
+  button.onclick = () => {
+    byId('order-picker').close()
+    select()
+  }
+  return button
+}
+
+function showPicker(title, options, { searchable = false, day = false, action, anchor } = {}) {
   const labels = copy[lang]
   const dialog = byId('order-picker')
   const choices = byId('picker-choices')
   const search = byId('player-search')
-  const isDay = field.key === 'day'
-  byId('picker-title').textContent = isDay ? labels.changeDay : labels.changePlayer
+  byId('picker-title').textContent = title
   byId('picker-close').setAttribute('aria-label', labels.close)
   byId('picker-close').onclick = () => dialog.close()
-  byId('picker-reset').textContent = labels.reset
-  byId('picker-reset').disabled = field.value === field.original
-  search.hidden = isDay
+  dialog.onclick = event => {
+    if (event.target === dialog) dialog.close()
+  }
+  const reset = byId('picker-reset')
+  reset.parentElement.hidden = !action
+  reset.textContent = action?.label || ''
+  reset.disabled = action?.disabled || false
+  reset.onclick = action ? () => {
+    dialog.close()
+    action.run()
+  } : null
+  search.hidden = !searchable
   search.value = ''
   search.placeholder = labels.searchPlayer
   search.setAttribute('aria-label', labels.searchPlayer)
-  choices.classList.toggle('day-choices', isDay)
-
-  function select(value) {
-    dialog.close()
-    if (!isDay && value.name === (field.original.fullName || field.original.name)) value = field.original
-    if (value !== field.value) change(field, value)
-  }
-  byId('picker-reset').onclick = () => select(field.original)
-  const values = isDay ? Array.from({ length: 9 }, (_, i) => i + 1) : [...roster.values()]
-  const options = values.map(value => {
-    const selected = isDay ? value === field.value :
-      value.name === (field.value.fullName || field.value.name)
-    const button = element('button', 'picker-choice', isDay ? String(value) : value.name)
-    button.type = 'button'
-    button.setAttribute('aria-pressed', selected)
-    button.onclick = () => select(value)
-    if (!isDay) {
-      const source = flagSource(value.flag)
-      const flag = element(source ? 'img' : 'span', 'picker-flag')
-      if (source) {
-        flag.src = source
-        flag.alt = ''
-      }
-      button.prepend(flag)
-    }
-    return button
-  })
+  choices.classList.toggle('day-choices', day)
   const empty = element('p', 'picker-empty', labels.noPlayers)
   empty.hidden = true
   choices.replaceChildren(...options, empty)
@@ -150,8 +152,48 @@ function showPlayerPicker(field, change) {
     empty.hidden = options.some(button => !button.hidden)
     choices.scrollTop = 0
   }
+  dialog.classList.remove('anchored')
   dialog.showModal()
+  if (anchor) positionParticipantPicker(dialog, anchor)
   choices.scrollTop = 0
+}
+
+function positionParticipantPicker(dialog, anchor) {
+  const rect = anchor.getBoundingClientRect()
+  const above = rect.top - 12
+  const below = window.innerHeight - rect.bottom - 12
+  const openBelow = below >= 300 || below >= above
+  const available = openBelow ? below : above
+  // On very short screens, center the list so the search field and choices fit.
+  if (available < 220) return
+  dialog.style.setProperty('--picker-height', Math.min(available, 420) + 'px')
+  dialog.classList.add('anchored')
+  const left = Math.min(window.innerWidth - dialog.offsetWidth - 12, Math.max(12, rect.left))
+  const top = openBelow ? rect.bottom + 4 : rect.top - dialog.offsetHeight - 4
+  dialog.style.setProperty('--picker-left', left + 'px')
+  dialog.style.setProperty('--picker-top', top + 'px')
+}
+
+function showPlayerPicker(field, change) {
+  const labels = copy[lang]
+  const isDay = field.key === 'day'
+  function select(value) {
+    if (!isDay && value.name === (field.original.fullName || field.original.name)) value = field.original
+    if (value !== field.value) change(field, value)
+  }
+  const values = isDay ? Array.from({ length: 9 }, (_, i) => i + 1) : [...roster.values()]
+  const options = values.map(value => {
+    const selected = isDay ? value === field.value :
+      value.name === (field.value.fullName || field.value.name)
+    const button = pickerChoice(isDay ? String(value) : value.name, () => select(value))
+    button.setAttribute('aria-pressed', selected)
+    if (!isDay) button.prepend(playerFlag(value.flag))
+    return button
+  })
+  showPicker(isDay ? labels.changeDay : labels.changePlayer, options, {
+    searchable: !isDay, day: isDay,
+    action: { label: labels.reset, disabled: field.value === field.original, run: () => select(field.original) },
+  })
 }
 
 function showPlayerFields(frame, card, change) {

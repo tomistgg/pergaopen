@@ -7,6 +7,8 @@
     slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
     noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
     time: 'Hora', addCourt: 'Agregar cancha', courtName: 'Nombre de la cancha',
+    match: 'PARTIDO', training: 'ENTRENAMIENTO', maintenance: 'MANTENIMIENTO',
+    clearCell: 'Vaciar celda', cancel: 'Cancelar', remove: 'Quitar',
     official: 'Programa oficial',
     pending: 'Orden de juego pendiente',
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
@@ -45,6 +47,8 @@
     slide: 'Image', prevSlide: 'Previous image', nextSlide: 'Next image',
     noDraw: 'The draw is pending. Check the official ITF schedule.',
     time: 'Time', addCourt: 'Add court', courtName: 'Court name',
+    match: 'MATCH', training: 'TRAINING', maintenance: 'MAINTENANCE',
+    clearCell: 'Clear cell', cancel: 'Cancel', remove: 'Remove',
     official: 'Official schedule',
     pending: 'Order of play pending',
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
@@ -532,73 +536,7 @@ function drawCards() {
   })
 }
 
-const practiceKey = ['pergaopen', venue.source, 'practice'].join('/')
-let practiceCourts = ['']
-try {
-  const saved = JSON.parse(localStorage.getItem(practiceKey))
-  if (Array.isArray(saved) && saved.length && saved.every(name => typeof name === 'string')) {
-    practiceCourts = saved
-  }
-} catch {
-  // The practice table still works when storage is disabled.
-}
-
-function savePractice() {
-  try {
-    localStorage.setItem(practiceKey, JSON.stringify(practiceCourts))
-  } catch {
-    // Keep the current court names in memory.
-  }
-}
-
-function practiceTime(minutes) {
-  const hours = String(Math.floor(minutes / 60)).padStart(2, '0')
-  return hours + (minutes % 60 ? ':30' : ':00')
-}
-
-function renderPractice() {
-  const labels = copy[lang]
-  const table = byId('practice').querySelector('table')
-  table.style.setProperty('--court-count', practiceCourts.length)
-  const time = element('th', '', labels.time)
-  time.scope = 'col'
-  const headers = practiceCourts.map((name, index) => {
-    const header = element('th')
-    header.scope = 'col'
-    const input = element('input')
-    input.type = 'text'
-    input.placeholder = labels.court + ' ' + (index + 1)
-    input.setAttribute('aria-label', labels.courtName + ' ' + (index + 1))
-    input.value = name
-    input.oninput = () => {
-      practiceCourts[index] = input.value
-      savePractice()
-    }
-    header.append(input)
-    return header
-  })
-  table.tHead.rows[0].replaceChildren(time, ...headers)
-
-  const rows = []
-  for (let start = 7 * 60; start < 22 * 60; start += 30) {
-    const row = element('tr')
-    const interval = element('th', '', practiceTime(start) + ' – ' + practiceTime(start + 30))
-    interval.scope = 'row'
-    row.append(interval, ...practiceCourts.map(() => element('td')))
-    rows.push(row)
-  }
-  table.tBodies[0].replaceChildren(...rows)
-  byId('add-court').textContent = '+ ' + labels.addCourt
-}
-
-byId('add-court').onclick = () => {
-  practiceCourts.push('')
-  savePractice()
-  renderPractice()
-  const input = byId('practice').querySelector('th:last-child input')
-  input.focus()
-  input.scrollIntoView({ block: 'nearest', inline: 'end' })
-}
+const renderPractice = createPractice(venue, draws)
 
 function renderCards(cards, emptyMessage) {
   const labels = copy[lang]
