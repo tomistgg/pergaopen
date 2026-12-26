@@ -135,13 +135,14 @@ function paintFlag(ctx, image, x, y, width, height) {
   }
 }
 
-function drawFlag(ctx, image, right, y, height, width, green, edge = right ? 1045 : 30) {
+function drawFlag(ctx, image, right, y, height, width, green, options = {}) {
+  const { edge = right ? 1045 : 30, opacity = 0.68, inset = 0, transparentColor = 'transparent' } = options
   const x = right ? edge - width : edge
-  ctx.globalAlpha = 0.68
+  ctx.globalAlpha = opacity
   paintFlag(ctx, image, x, y, width, height)
   ctx.globalAlpha = 1
-  const gradient = ctx.createLinearGradient(x, 0, x + width, 0)
-  gradient.addColorStop(right ? 1 : 0, 'transparent')
+  const gradient = ctx.createLinearGradient(x + inset, 0, x + width - inset, 0)
+  gradient.addColorStop(right ? 1 : 0, transparentColor)
   gradient.addColorStop(right ? 0 : 1, green)
   ctx.fillStyle = gradient
   ctx.fillRect(x, y, width, height)

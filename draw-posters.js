@@ -1,4 +1,9 @@
-﻿function drawPlayerName(ctx, text, x, top, height, maxWidth, align) {
+﻿function drawBracketFlag(ctx, image, right, y, height, width, green, edge) {
+  // Leave one fully green pixel at the inner edge and blend through transparent green.
+  drawFlag(ctx, image, right, y, height, width, green, { edge, opacity: 0.62, inset: 1, transparentColor: green + '00' })
+}
+
+function drawPlayerName(ctx, text, x, top, height, maxWidth, align) {
   ctx.save()
   ctx.translate(x, top + height * 0.84)
   ctx.scale(0.9, 1)
@@ -13,14 +18,14 @@
 // Each round uses the original cover and two halves of the Instagram bracket.
 // The original artwork supplies the sponsors, headings and blank advancement slots.
 function drawEntry(ctx, team, flags, x, y, width, height) {
-  const green = '#096232'
+  const green = '#066334'
   const first = team[0]
   const last = team.at(-1)
-  const flagWidth = height * 1.65
+  const flagWidth = Math.round(height * 1.6)
   ctx.fillStyle = green
   ctx.fillRect(x, y, width, height)
-  drawFlag(ctx, flags.get(first.flag), false, y, height, flagWidth, green, x)
-  drawFlag(ctx, flags.get(last.flag), true, y, height, flagWidth, green, x + width)
+  drawBracketFlag(ctx, flags.get(first.flag), false, y, height, flagWidth, green, x)
+  drawBracketFlag(ctx, flags.get(last.flag), true, y, height, flagWidth, green, x + width)
 
   const text = team.length === 1 ? first.name : team.map(player => player.family).join('/')
   drawPlayerName(ctx, text, x + width / 2, y, height, width - flagWidth * 1.25, 'center')
@@ -109,7 +114,7 @@ function drawBranches(ctx, edge, direction, centers) {
 function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
   const row = height / team.length
   const tag = team[0].tag
-  const flagWidth = Math.round(row * 1.65)
+  const flagWidth = Math.round(row * 1.6)
   const nameInset = flagWidth + 4
   const green = '#087740'
   const gradient = ctx.createLinearGradient(x + flagWidth, y, x + width, y)
@@ -126,7 +131,7 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
   team.forEach((player, index) => {
     const top = y + Math.round(index * row)
     const bottom = y + Math.round((index + 1) * row)
-    drawFlag(ctx, flags.get(player.flag), false, top, bottom - top, flagWidth, green, x)
+    drawBracketFlag(ctx, flags.get(player.flag), false, top, bottom - top, flagWidth, green, x)
     drawPlayerName(ctx, player.family, x + nameInset, top, row, nameWidth, 'left')
   })
   if (tag) {
