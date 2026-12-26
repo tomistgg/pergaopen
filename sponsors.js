@@ -78,22 +78,44 @@ function logoForRow(row, name) {
   return brand === 'wtarg' ? logo.blue : logo.green
 }
 
+function sharpenSmallLogo(pixels, strength) {
+  const { width, height, data } = pixels
+  const source = data.slice()
+  const stride = width * 4
+  // Apply a mild unsharp mask to the opacity of small raster logos, before tinting.
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const i = y * stride + x * 4 + 3
+      const center = source[i]
+      if (!center || center === 255) continue
+      const neighbors = source[i - 4] + source[i + 4] + source[i - stride] + source[i + stride]
+      const corners = source[i - stride - 4] + source[i - stride + 4] + source[i + stride - 4] + source[i + stride + 4]
+      const blur = (4 * center + 2 * neighbors + corners) / 16
+      data[i] = center + strength * (center - blur)
+    }
+  }
+}
+
 function uploadedLogo(image) {
   const canvas = document.createElement('canvas')
   const scale = Math.min(1, 960 / image.width, 960 / image.height)
   canvas.width = Math.max(1, Math.round(image.width * scale))
   canvas.height = Math.max(1, Math.round(image.height * scale))
   const ctx = canvas.getContext('2d')
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
   const { width, height } = canvas
   const pixels = ctx.getImageData(0, 0, width, height)
   const data = pixels.data
   const transparent = data.some((value, i) => i % 4 === 3 && value < 20)
   let left = width, top = height, right = 0, bottom = 0
+  let visible = 0, translucent = 0
   for (let i = 0; i < data.length; i += 4) {
     // Preserve the artwork's alpha mask. Only flatten white paper on opaque uploads.
     if (!transparent) data[i + 3] = 255 - Math.min(data[i], data[i + 1], data[i + 2])
     if (data[i + 3] < 12) continue
+    visible++
+    if (data[i + 3] < 230) translucent++
     const x = (i / 4) % width
     const y = Math.floor(i / 4 / width)
     left = Math.min(left, x)
@@ -102,13 +124,15 @@ function uploadedLogo(image) {
     bottom = Math.max(bottom, y + 1)
   }
   if (left >= right || top >= bottom) return null
+  // Soft edges need more sharpening than artwork with mostly solid ink.
+  if (width <= 260 && height <= 140) sharpenSmallLogo(pixels, 1.8 * translucent / visible)
   ctx.putImageData(pixels, 0, 0)
   function print(color) {
     const mark = document.createElement('canvas')
-    mark.width = right - left
-    mark.height = bottom - top
+    mark.width = right - left + 1
+    mark.height = bottom - top + 1
     const ink = mark.getContext('2d')
-    ink.drawImage(canvas, left, top, right - left, bottom - top, 0, 0, mark.width, mark.height)
+    ink.drawImage(canvas, -left, -top)
     ink.globalCompositeOperation = 'source-in'
     ink.fillStyle = color
     ink.fillRect(0, 0, mark.width, mark.height)
@@ -166,18 +190,27 @@ function drawSponsorRow(ctx, key, names, center, height) {
   const marks = names.map(name => logoForRow(key, name))
   if (brand === 'wtarg' && key === 'top' && !marks.includes(wtargLogo)) marks.unshift(wtargLogo)
   if (!marks.length) return
-  const gap = Math.min(65, 230 / marks.length)
   const sizes = marks.map(mark => Math.min(1, height / mark.height, 260 / mark.width))
   const content = marks.reduce((sum, mark, i) => sum + mark.width * sizes[i], 0)
-  const total = content + gap * (marks.length - 1)
-  const scale = Math.min(1, (ctx.canvas.width - 60) / total)
+  // Use the available space for the artwork before shrinking a crowded row.
+  const available = ctx.canvas.width - 60
+  const gaps = marks.length - 1
+  const gap = gaps ? Math.min(65, 230 / marks.length, Math.max(24, (available - content) / gaps)) : 0
+  const total = content + gap * gaps
+  const scale = Math.min(1, available / total)
   let x = (ctx.canvas.width - total * scale) / 2
+  ctx.save()
+  ctx.imageSmoothingQuality = 'high'
   marks.forEach((mark, i) => {
     const w = mark.width * sizes[i] * scale
     const h = mark.height * sizes[i] * scale
-    ctx.drawImage(mark, x, center - h / 2, w, h)
+    // Keep fine lettering on whole pixels, especially for marks drawn at their native size.
+    const left = Math.round(x)
+    const top = Math.round(center - h / 2)
+    ctx.drawImage(mark, left, top, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)))
     x += w + gap * scale
   })
+  ctx.restore()
 }
 
 function sameSponsors(a, b) {
@@ -212,7 +245,10 @@ function paintSponsors(ctx, card, selection) {
     if (!wtarg && selection.top.includes('Pergamino Open')) {
       const emblem = logoForRow('top', 'Pergamino Open')
       const [x, y, width, height] = card.emblem
+      ctx.save()
+      ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(emblem, x, y, width, height)
+      ctx.restore()
     }
     row('upper', 162, 50)
     row('lower', 1177, 50)
