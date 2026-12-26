@@ -64,7 +64,21 @@ function availableMatchMinutes(court, start) {
 
 function practiceMatchLabel(teams) {
   const label = element('span', 'practice-match')
-  label.append(element('span', '', teams[0]), element('span', 'versus', ' vs '), element('span', '', teams[1]))
+  function teamLabel(team) {
+    const side = element('span', 'practice-team')
+    for (const part of team.split(/( \/ | OR )/)) {
+      const player = roster.get(part.toLowerCase())
+      if (player) {
+        const name = element('span', 'match-player', part)
+        name.prepend(playerFlag(player.flag))
+        side.append(name)
+      } else {
+        side.append(part)
+      }
+    }
+    return side
+  }
+  label.append(teamLabel(teams[0]), element('span', 'versus', ' vs '), teamLabel(teams[1]))
   return label
 }
 
@@ -224,8 +238,11 @@ function practiceCell(court, courtIndex, start, groups, save, redraw) {
   }
 
   function render(value) {
-    const button = element('button', 'practice-slot')
-    button.onclick = open
+    const button = element(save ? 'button' : 'div', 'practice-slot')
+    if (save) {
+      button.type = 'button'
+      button.onclick = open
+    }
     if (value?.type === 'maintenance') {
       button.classList.add('maintenance')
       button.textContent = labels.maintenance
@@ -243,114 +260,309 @@ function practiceCell(court, courtIndex, start, groups, save, redraw) {
       : [button.textContent]
     button.setAttribute('aria-label', [title(), ...contents].filter(Boolean).join(' · '))
     cell.replaceChildren(button)
-  }
-  cell.onclick = event => {
-    if (event.target === cell) open()
+    if (save && value) {
+      const clear = practiceRemove('clear-slot', labels.clearCell + ' · ' + title(), () => commit(null))
+      cell.append(clear)
+    }
   }
   if (stored()?.duration > practiceStep) cell.rowSpan = stored().duration / practiceStep
   render(stored())
   return cell
 }
 
+const practiceApi = 'https://pergaopen-practice.schiter-tomas.workers.dev'
+
+function practiceRemove(className, title, action) {
+  const button = element('button', className, '×')
+  button.type = 'button'
+  button.title = title
+  button.setAttribute('aria-label', title)
+  button.onclick = action
+  return button
+}
+
+function watchPractice(url, receive, disconnected) {
+  let socket
+  let stopped = false
+  let connected = false
+
+  async function refresh() {
+    try {
+      const result = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      if (!result.ok) throw new Error()
+      const snapshot = await result.json()
+      if (!stopped) receive(snapshot)
+    } catch {
+      if (!stopped && !connected) disconnected()
+    }
+  }
+
+  function connect() {
+    socket = new WebSocket(url.replace(/^http/, 'ws'))
+    socket.onmessage = event => {
+      if (stopped) return
+      connected = true
+      receive(JSON.parse(event.data))
+    }
+    socket.onclose = () => { connected = false }
+  }
+
+  connect()
+  refresh()
+  // Keep the table current on networks that block WebSockets.
+  const retry = setInterval(() => {
+    if (connected) return
+    if (socket.readyState === WebSocket.CLOSED) connect()
+    refresh()
+  }, 5000)
+
+  return () => {
+    stopped = true
+    clearInterval(retry)
+    socket.close()
+  }
+}
+
 function createPractice(venue, draws, legacyDate) {
   const key = ['pergaopen', venue.source, 'practice'].join('/')
-  const schedules = new Map()
-  function newCourt(name = '', slots = {}) {
-    for (const [start, slot] of Object.entries(slots)) {
-      if (slot.type === 'training') slot.players = trainingParticipants(slot.players)
-      if (slot.type === 'match') {
-        // Older matches occupied one slot. Keep adjacent activities visible on reload.
-        const duration = slot.duration || practiceStep
-        slot.duration = Number.isInteger(duration) && duration > 0 && duration % practiceStep === 0
-          ? Math.min(duration, availableMatchMinutes({ slots }, Number(start))) : practiceStep
-      }
-    }
-    return { name, slots }
-  }
-  function courtsFor(date) {
-    if (schedules.has(date)) return schedules.get(date)
-    let courts = [newCourt()]
+  const tournament = venue.source.split('/').at(-3)
+  const days = new Map()
+  const login = byId('practice-login')
+  const code = byId('practice-code')
+  const logout = byId('practice-logout')
+  const importButton = byId('import-practice')
+  const add = byId('add-court')
+  const status = byId('practice-status')
+  let day
+  let stopWatching
+  let token
+  let sessionTimer
+  let loginError
+
+  function localSchedule(date) {
     try {
       const data = localStorage.getItem(key + '/' + date)
-      // The original undated schedule belongs to the last published day only.
       const saved = JSON.parse(data ?? (date === legacyDate ? localStorage.getItem(key) : null))
-      if (Array.isArray(saved) && saved.every(court =>
-        typeof court === 'string' || (typeof court?.name === 'string' && court.slots && typeof court.slots === 'object'))) {
-        courts = saved.map(court => typeof court === 'string' ? newCourt(court) : newCourt(court.name, court.slots))
-      }
+      if (!Array.isArray(saved) || !saved.length) return null
+      return saved.map(court => {
+        if (typeof court === 'string') return { name: court, slots: {} }
+        for (const [start, slot] of Object.entries(court.slots)) {
+          if (slot.type === 'training') {
+            slot.players = trainingParticipants(slot.players)
+            if (!slot.players.length) delete court.slots[start]
+          }
+          if (slot.type === 'match') {
+            const duration = slot.duration || practiceStep
+            slot.duration = Number.isInteger(duration) && duration > 0 && duration % practiceStep === 0
+              ? Math.min(duration, availableMatchMinutes(court, Number(start))) : practiceStep
+          }
+        }
+        return court
+      })
     } catch {
-      // The practice table still works when storage is disabled.
+      return null
     }
-    schedules.set(date, courts)
-    return courts
   }
 
-  function render(date) {
-    const courts = courtsFor(date)
+  function showStatus() {
     const labels = copy[lang]
-    const redraw = () => render(date)
-    function save() {
-      try {
-        localStorage.setItem(key + '/' + date, JSON.stringify(courts))
-      } catch {
-        // Keep the current table in memory.
-      }
-    }
+    const problem = loginError || day.error
+    let state = token ? 'editing' : 'readOnly'
+    if (day.saving) state = 'saving'
+    else if (!day.courts) state = 'loading'
+    else if (token && day.revision) state = 'saved'
+    if (problem) state = problem
+    status.textContent = labels[state]
+    status.classList.toggle('error', Boolean(problem))
+    status.hidden = state === 'editing'
+    logout.disabled = day.saving
+  }
 
-    byId('add-court').onclick = () => {
-      courts.push(newCourt())
-      save()
-      redraw()
-      const input = byId('practice').querySelector('th:last-child input')
-      input.focus()
-      input.scrollIntoView({ block: 'nearest', inline: 'end' })
+  function lock(error) {
+    clearTimeout(sessionTimer)
+    token = null
+    loginError = error
+    if (day) redraw()
+  }
+
+  login.onsubmit = async event => {
+    event.preventDefault()
+    const submit = login.querySelector('button')
+    submit.disabled = true
+    loginError = null
+    showStatus()
+    try {
+      const result = await fetch(practiceApi + '/unlock', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code.value }), signal: AbortSignal.timeout(10000),
+      })
+      if (result.ok) {
+        const session = await result.json()
+        token = session.token
+        sessionTimer = setTimeout(() => lock('expired'), session.expires - Date.now())
+      } else {
+        loginError = result.status === 401 ? 'invalidCode' : result.status === 429 ? 'tooManyAttempts' : 'disconnected'
+      }
+    } catch {
+      loginError = 'disconnected'
+    } finally {
+      code.value = ''
+      submit.disabled = false
+      if (day) redraw()
     }
-    byId('add-court').textContent = '+ ' + labels.addCourt
-    byId('practice').hidden = !courts.length
-    byId('empty').hidden = courts.length > 0
-    byId('empty').textContent = courts.length ? '' : labels.noCourts
+  }
+  logout.onclick = () => lock()
+  code.oninput = () => {
+    loginError = null
+    showStatus()
+  }
+
+  function receive(target, snapshot) {
+    if (snapshot.revision <= target.revision) return
+    if (target.saving) {
+      // A broadcast can arrive before the HTTP response for our own edit.
+      if (!target.incoming || snapshot.revision > target.incoming.revision) target.incoming = snapshot
+      return
+    }
+    target.revision = snapshot.revision
+    target.courts = snapshot.courts
+    if (target === day) redraw()
+  }
+
+  async function save(target) {
+    target.error = null
+    target.changed = true
+    importButton.hidden = true
+    if (target.saving) return
+    target.saving = true
+    showStatus()
+    // Send rapid edits in sequence, using the revision confirmed by the previous write.
+    try {
+      while (target.changed) {
+        target.changed = false
+        const result = await fetch(target.url, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ revision: target.revision, courts: target.courts }),
+          signal: AbortSignal.timeout(10000),
+        })
+        if (result.status === 401) lock('expired')
+        if (result.status === 409) {
+          target.error = 'conflict'
+          target.incoming = await result.json()
+          break
+        }
+        if (!result.ok) throw new Error()
+        target.revision = (await result.json()).revision
+      }
+    } catch {
+      target.error = 'failedSave'
+    }
+    target.saving = false
+    const incoming = target.incoming
+    target.incoming = null
+    if (target.error) {
+      target.revision = -1
+      target.courts = null
+      if (target === day) watch()
+    }
+    if (incoming) receive(target, incoming)
+    if (target === day) showStatus()
+  }
+
+  function watch() {
+    stopWatching?.()
+    const target = day
+    stopWatching = watchPractice(target.url, snapshot => {
+      if (target.error === 'disconnected') {
+        target.error = null
+        showStatus()
+      }
+      receive(target, snapshot)
+    }, () => {
+      target.error = 'disconnected'
+      showStatus()
+    })
+    redraw()
+  }
+
+  function redraw() {
+    const labels = copy[lang]
+    const target = day
+    const courts = target.courts
+    const editing = Boolean(token && courts)
+    const saveDay = editing ? () => save(target) : null
     const table = byId('practice').querySelector('table')
-    if (!courts.length) {
+    if (byId('order-picker').open) byId('order-picker').close()
+    login.hidden = Boolean(token)
+    code.placeholder = labels.editCode
+    code.setAttribute('aria-label', labels.editCode)
+    logout.hidden = !token
+    logout.textContent = labels.logout
+    add.hidden = !editing
+    add.textContent = '+ ' + labels.addCourt
+    const local = editing && target.revision === 0 && !target.saving && localSchedule(target.date)
+    importButton.hidden = !local
+    importButton.textContent = labels.importPractice
+    importButton.onclick = () => {
+      if (!local || !window.confirm(labels.confirmImport(target.date))) return
+      target.courts = local
+      saveDay()
+      redraw()
+    }
+    showStatus()
+    byId('practice').hidden = !courts?.length
+    byId('empty').hidden = courts?.length !== 0
+    byId('empty').textContent = editing ? labels.noCourts : labels.noSchedule
+    if (!courts?.length) {
       table.tHead.rows[0].replaceChildren()
       table.tBodies[0].replaceChildren()
       return
     }
 
-    const groups = practiceMatchGroups(venue, draws, date)
+    add.onclick = () => {
+      courts.push({ name: '', slots: {} })
+      saveDay()
+      redraw()
+      const input = table.querySelector('th:last-child input')
+      input.focus()
+      input.scrollIntoView({ block: 'nearest', inline: 'end' })
+    }
+    const groups = editing ? practiceMatchGroups(venue, draws, target.date) : []
     table.style.setProperty('--court-count', courts.length)
     const time = element('th', '', labels.time)
     time.scope = 'col'
     const headers = courts.map((court, index) => {
       const header = element('th')
       header.scope = 'col'
+      const placeholder = labels.court + ' ' + (index + 1)
+      const name = () => court.name.trim() || placeholder
+      if (!editing) {
+        header.append(element('span', 'court-name', name()))
+        return header
+      }
       const input = element('input')
       input.type = 'text'
-      input.placeholder = labels.court + ' ' + (index + 1)
+      input.maxLength = 80
+      input.placeholder = placeholder
       input.setAttribute('aria-label', labels.courtName + ' ' + (index + 1))
       input.value = court.name
-      const remove = element('button', 'delete-court')
-      remove.type = 'button'
-      remove.append(element('span', '', labels.deleteLabel))
-      const name = () => court.name.trim() || input.placeholder
-      function labelRemove() {
-        remove.title = labels.deleteCourt + ' · ' + name()
-        remove.setAttribute('aria-label', remove.title)
-      }
-      labelRemove()
-      input.oninput = () => {
-        court.name = input.value
-        labelRemove()
-        save()
-      }
-      remove.onclick = () => {
-        const occupied = Object.keys(court.slots).length
-        if (occupied && !window.confirm(labels.confirmDeleteCourt(name()))) return
+      const remove = practiceRemove('delete-court', labels.deleteCourt + ' · ' + name(), () => {
+        if (Object.keys(court.slots).length && !window.confirm(labels.confirmDeleteCourt(name()))) return
         courts.splice(index, 1)
-        save()
+        saveDay()
         redraw()
         const remaining = table.querySelectorAll('.delete-court')
-        const next = remaining[Math.min(index, courts.length - 1)] || byId('add-court')
+        const next = remaining[Math.min(index, courts.length - 1)] || add
         next.focus({ preventScroll: true })
+      })
+      input.onkeydown = event => {
+        if (event.key === 'Enter') input.blur()
+      }
+      input.onchange = () => {
+        court.name = input.value
+        remove.title = labels.deleteCourt + ' · ' + name()
+        remove.setAttribute('aria-label', remove.title)
+        saveDay()
       }
       const controls = element('div', 'court-controls')
       controls.append(input, remove)
@@ -368,7 +580,7 @@ function createPractice(venue, draws, legacyDate) {
       row.append(interval)
       courts.forEach((court, index) => {
         if (start < coveredUntil[index]) return
-        const cell = practiceCell(court, index, start, groups, save, redraw)
+        const cell = practiceCell(court, index, start, groups, saveDay, redraw)
         coveredUntil[index] = start + cell.rowSpan * practiceStep
         row.append(cell)
       })
@@ -377,5 +589,23 @@ function createPractice(venue, draws, legacyDate) {
     table.tBodies[0].replaceChildren(...rows)
   }
 
-  return render
+  return date => {
+    if (day?.date === date) {
+      if (day) redraw()
+      return
+    }
+    day = null
+    if (!date) {
+      stopWatching?.()
+      stopWatching = null
+      code.value = ''
+      for (const node of [login, logout, importButton, add, status, byId('practice')]) node.hidden = true
+      return
+    }
+    if (!days.has(date)) {
+      days.set(date, { date, url: practiceApi + '/practice/' + tournament + '/' + date, revision: -1 })
+    }
+    day = days.get(date)
+    watch()
+  }
 }

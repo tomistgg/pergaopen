@@ -6,8 +6,16 @@
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
     slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
     noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
+    readOnly: 'Solo lectura', editCode: 'Código de edición', logout: 'Salir de edición',
+    editing: 'Edición activa', saving: 'Guardando…', saved: 'Guardado', loading: 'Cargando horarios…',
+    invalidCode: 'Código incorrecto.', tooManyAttempts: 'Esperá un minuto antes de volver a intentar.',
+    disconnected: 'Sin conexión. Reconectando…', expired: 'La sesión venció. Volvé a ingresar el código.',
+    conflict: 'Otra persona modificó este día. Se cargó la última versión. Volvé a hacer tu cambio.',
+    failedSave: 'No se pudo confirmar el cambio. Revisá el horario actualizado.',
+    importPractice: 'Importar horario', confirmImport: date => '¿Publicar el horario guardado en este dispositivo para el ' + date + '? Todos podrán verlo.',
+    noSchedule: 'No hay canchas programadas para este día.',
     time: 'Hora', addCourt: 'Agregar cancha', courtName: 'Nombre de la cancha',
-    deleteCourt: 'Eliminar cancha', deleteLabel: 'Eliminar', noCourts: 'Agregá una cancha para empezar.',
+    deleteCourt: 'Eliminar cancha', noCourts: 'Agregá una cancha para empezar.',
     confirmDeleteCourt: name => '¿Eliminar la cancha “' + name + '” y todas sus actividades?',
     match: 'PARTIDO', training: 'ENTRENAMIENTO', maintenance: 'MANTENIMIENTO',
     matchDuration: 'Duración del partido', backToMatches: 'Volver a partidos',
@@ -51,8 +59,16 @@
     fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
     slide: 'Image', prevSlide: 'Previous image', nextSlide: 'Next image',
     noDraw: 'The draw is pending. Check the official ITF schedule.',
+    readOnly: 'View only', editCode: 'Edit code', logout: 'Exit editing',
+    editing: 'Editing enabled', saving: 'Saving…', saved: 'Saved', loading: 'Loading schedule…',
+    invalidCode: 'Incorrect code.', tooManyAttempts: 'Wait a minute before trying again.',
+    disconnected: 'Offline. Reconnecting…', expired: 'Session expired. Enter the code again.',
+    conflict: 'Someone else edited this day. The latest schedule is shown. Please repeat your change.',
+    failedSave: 'Could not confirm your change. Check the updated schedule.',
+    importPractice: 'Import schedule', confirmImport: date => 'Publish the schedule saved on this device for ' + date + '? Everyone will be able to see it.',
+    noSchedule: 'There are no courts scheduled for this day.',
     time: 'Time', addCourt: 'Add court', courtName: 'Court name',
-    deleteCourt: 'Delete court', deleteLabel: 'Delete', noCourts: 'Add a court to get started.',
+    deleteCourt: 'Delete court', noCourts: 'Add a court to get started.',
     confirmDeleteCourt: name => 'Delete “' + name + '” and all its activities?',
     match: 'MATCH', training: 'TRAINING', maintenance: 'MAINTENANCE',
     matchDuration: 'Match duration', backToMatches: 'Back to matches',
@@ -633,8 +649,6 @@ function updateSelection() {
   const isPractice = type === 'practice'
   postType.value = type
   byId('official').hidden = isPractice
-  byId('practice').hidden = !isPractice
-  byId('add-court').hidden = !isPractice
   byId('dates').hidden = isDraw
   byId('rounds').hidden = !isDraw
   byId('discipline').hidden = !isDraw
@@ -668,7 +682,7 @@ function updateSelection() {
   const query = new URLSearchParams({ type, ...page.params, lang })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
   renderCards(page.cards(), page.empty)
-  if (isPractice) renderPractice(iso(practiceDay))
+  renderPractice(isPractice ? iso(practiceDay) : null)
 }
 
 for (const button of document.querySelectorAll('[data-lang]')) {
