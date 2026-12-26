@@ -120,7 +120,8 @@ function sponsorLogo(sheet, bounds, green, footer) {
 const uploadedSponsors = new Map()
 
 function sponsorNames(row) {
-  return [...allSponsors[row], ...uploadedSponsors.keys()]
+  const additions = [...uploadedSponsors.keys()].filter(name => !sponsorLogos.has(name))
+  return [...allSponsors[row], ...additions]
 }
 
 function logoForRow(row, name) {
@@ -139,18 +140,11 @@ function uploadedLogo(image) {
   const { width, height } = canvas
   const pixels = ctx.getImageData(0, 0, width, height)
   const data = pixels.data
-  let transparent = false
-  let dark = false
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 20) transparent = true
-    if (data[i + 3] > 20 && Math.min(data[i], data[i + 1], data[i + 2]) < 220) dark = true
-  }
+  const transparent = data.some((value, i) => i % 4 === 3 && value < 20)
   let left = width, top = height, right = 0, bottom = 0
   for (let i = 0; i < data.length; i += 4) {
-    // White artwork on transparency uses its alpha channel. For a white paper
-    // background, the darkest channel determines how much ink to print.
-    const ink = transparent && !dark ? 255 : 255 - Math.min(data[i], data[i + 1], data[i + 2])
-    data[i + 3] *= ink / 255
+    // Preserve the artwork's alpha mask. Only flatten white paper on opaque uploads.
+    if (!transparent) data[i + 3] = 255 - Math.min(data[i], data[i + 1], data[i + 2])
     if (data[i + 3] < 12) continue
     const x = (i / 4) % width
     const y = Math.floor(i / 4 / width)
@@ -161,7 +155,7 @@ function uploadedLogo(image) {
   }
   if (left >= right || top >= bottom) return null
   ctx.putImageData(pixels, 0, 0)
-  const size = Math.min(1, 260 / (right - left), 110 / (bottom - top))
+  const size = Math.min(1, 260 / (right - left), 130 / (bottom - top))
   function print(color) {
     const mark = document.createElement('canvas')
     mark.width = Math.max(1, Math.round((right - left) * size))
@@ -182,19 +176,21 @@ async function loadUploadedSponsors() {
   if (!response.ok) return
   const files = await response.json()
   if (!Array.isArray(files)) return
-  const names = new Set(Object.values(sponsorChoices).flat().map(name => name.toLowerCase()))
-  for (const { name, file } of files) {
-    if (typeof name !== 'string' || !name || names.has(name.toLowerCase())) continue
-    if (!/^[a-f0-9]{32}\.(png|jpg|webp)$/.test(file)) continue
-    try {
-      const image = await loadImage('assets/sponsors/' + file)
-      const logo = uploadedLogo(image)
-      if (!logo) continue
-      uploadedSponsors.set(name, logo)
-      names.add(name.toLowerCase())
-    } catch {
-      // A damaged file should never prevent the other sponsors from loading.
-    }
+  const originals = new Map([...sponsorLogos.keys()].map(name => [name.toLowerCase(), name]))
+  const names = new Set()
+  const images = await Promise.allSettled(files.map(async ({ name, file }) => {
+    if (typeof name !== 'string' || !name || !/^[a-f0-9]{32}\.(png|jpg|webp)$/.test(file)) return
+    const image = await loadImage('assets/sponsors/' + file)
+    return { name, logo: uploadedLogo(image) }
+  }))
+  // A Drive file with the same name replaces the original mark in its existing rows.
+  for (const image of images) {
+    if (image.status !== 'fulfilled' || !image.value?.logo) continue
+    const { name, logo } = image.value
+    const key = name.toLowerCase()
+    if (names.has(key)) continue
+    uploadedSponsors.set(originals.get(key) || name, logo)
+    names.add(key)
   }
 }
 
