@@ -12,6 +12,9 @@
     court: 'Cancha', center: 'Cancha central', unassigned: 'Cancha por confirmar',
     previous: 'Cancha anterior', next: 'Cancha siguiente',
     noSponsors: 'No hay logos disponibles.',
+    changeDay: 'Cambiar día', changePlayer: 'Cambiar jugadora',
+    searchPlayer: 'Buscar jugadora', noPlayers: 'No se encontraron jugadoras.',
+    editHelp: 'Tocá un nombre o el día para editar. Mantené presionada la foto para guardarla.',
     sponsors: 'Sponsors', reset: 'Restablecer', apply: 'Aplicar', all: 'Todos', none: 'Ninguno',
     sponsorRows: {
       top: 'Negro superior · Fila 1', header: 'Negro superior · Fila 2',
@@ -43,6 +46,9 @@
     court: 'Court', center: 'Centre Court', unassigned: 'Court to be confirmed',
     previous: 'Previous court', next: 'Next court',
     noSponsors: 'No logos available.',
+    changeDay: 'Change day', changePlayer: 'Change player',
+    searchPlayer: 'Find a player', noPlayers: 'No players found.',
+    editHelp: 'Tap a name or the day to edit. Press and hold the image to save it.',
     sponsors: 'Sponsors', reset: 'Reset', apply: 'Apply', all: 'All', none: 'None',
     sponsorRows: {
       top: 'Top black · Row 1', header: 'Top black · Row 2',
@@ -86,6 +92,7 @@ function weeklyTournament(events) {
 const venue = weeklyTournament(schedule)
 const rounds = ['R32', 'R16', 'QF', 'SF']
 const draws = drawData[venue.source.split('/').at(-3)] || {}
+const roster = tournamentPlayers(venue, draws)
 const start = new Date(venue.days[0].date)
 const week = Array.from({ length: 8 }, (_, offset) => new Date(Date.UTC(
   start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset,
@@ -122,7 +129,7 @@ function courtName(name) {
   return name.replace('Court', copy[lang].court)
 }
 
-function description(court) {
+function description(court, date, printedDay) {
   const labels = copy[lang]
   const matches = court.matches.map(match => {
     const timing = [labels.timing[match.timing], match.time].filter(Boolean).join(' ')
@@ -130,8 +137,8 @@ function description(court) {
     const round = match.round.startsWith('QR') ? 'R' + match.round.slice(2) : labels.rounds[match.round]
     return [timing, labels.events[match.event], round, teams.join(' vs '), match.status].filter(Boolean).join(', ')
   })
-  const date = formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })
-  return [venue.city, date, courtName(court.name), ...matches].join('. ')
+  const label = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
+  return [venue.city, label, 'DÍA ' + printedDay, courtName(court.name), ...matches].join('. ')
 }
 
 const cardUrls = new Set()
@@ -157,15 +164,16 @@ function saveLink(link, file, url) {
   }
 }
 
-function showPreview(image, file) {
+function showPreview(image, file, card, change) {
   const preview = byId('preview')
   const full = byId('full-card')
   full.src = image.src
   full.alt = image.alt
   saveLink(byId('save-preview'), file, image.src)
-  byId('save-help').textContent = copy[lang].help
+  showOrderFields(full.parentElement, card, change)
+  byId('save-help').textContent = card.editor ? copy[lang].editHelp : copy[lang].help
   byId('close-preview').setAttribute('aria-label', copy[lang].close)
-  preview.showModal()
+  if (!preview.open) preview.showModal()
 }
 
 const sponsorSelections = new Map()
@@ -306,37 +314,65 @@ async function editSponsors(card, selection, apply) {
 }
 
 function renderCard(card) {
-  const { title, alt, filename } = card
+  const { title, filename } = card
   const section = element('section', 'court')
   const image = element('img', 'poster')
-  image.alt = alt
+  image.alt = card.alt
   image.width = 1080
   image.height = 1350
   const preview = element('button', 'open-card')
   preview.disabled = true
   preview.setAttribute('aria-label', title)
   preview.append(image)
+  const frame = element('div', 'poster-frame')
+  frame.append(preview)
   const actions = element('div', 'card-actions')
   const edit = element('button', 'edit-sponsors', copy[lang].sponsors)
   edit.disabled = true
   edit.setAttribute('aria-label', copy[lang].sponsors + ' · ' + title)
   const save = element('a', 'save', copy[lang].loading)
   actions.append(edit, save)
-  section.append(preview, actions)
+  section.append(frame, actions)
 
   let selection
   function display(blob) {
     if (!section.isConnected) return
+    const showing = byId('preview').open && byId('full-card').src === image.src
     const file = new File([blob], filename, { type: blob.type })
     const url = URL.createObjectURL(file)
     if (cardUrls.delete(image.src)) URL.revokeObjectURL(image.src)
     cardUrls.add(url)
     image.src = url
     preview.disabled = false
-    preview.onclick = () => showPreview(image, file)
+    preview.onclick = () => showPreview(image, file, card, change)
+    showOrderFields(frame, card, change)
+    if (showing) showPreview(image, file, card, change)
     saveLink(save, file, url)
     edit.disabled = false
   }
+
+  async function change(field, value) {
+    const previous = field.value
+    const full = byId('full-card')
+    field.value = value
+    section.inert = true
+    if (full.src === image.src) full.parentElement.inert = true
+    try {
+      const ctx = await card.createImage()
+      paintSponsors(ctx, card, selection)
+      const blob = await exportPoster(ctx)
+      image.alt = card.editor.describe()
+      card.editor.save()
+      display(blob)
+    } catch {
+      field.value = previous
+      window.alert(copy[lang].error)
+    } finally {
+      section.inert = false
+      full.parentElement.inert = false
+    }
+  }
+
   edit.onclick = async () => {
     edit.disabled = true
     try {
@@ -382,13 +418,16 @@ function orderCards() {
     const dayNumber = week.indexOf(day) + 1
     const rows = rowPositions(court.matches.length, dayNumber)
     const last = rows.at(-1)
-    return {
-      title, alt: description(court), filename, layout: 'court',
+    const card = {
+      title, date: day, filename, layout: 'court',
       key: ['pergaopen', venue.source, sheet.date, court.name].join('/'),
       sponsors: courtSponsors(dayNumber, courtSponsorLayout(court, dayNumber)),
       end: last.top + last.height,
-      createImage: () => makePoster(court, dayNumber),
     }
+    card.editor = orderEditor(card, court, dayNumber)
+    card.createImage = card.editor.createImage
+    card.alt = card.editor.describe()
+    return card
   })
 }
 
@@ -551,7 +590,9 @@ byId('preview').onclick = event => {
   if (event.target === byId('preview')) byId('preview').close()
 }
 byId('preview').onclose = () => {
+  if (byId('preview').open) return
   byId('full-card').removeAttribute('src')
+  byId('preview').querySelectorAll('.order-field').forEach(button => button.remove())
   byId('save-preview').onclick = null
   byId('save-preview').removeAttribute('href')
 }

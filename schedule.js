@@ -59,7 +59,7 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Mandegar Farzami","flag":"ir","seed":"2"}],[{"name":"Parthsarthi Aru Mundhe","flag":"in","seed":"12","rank":1366}]]},
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Mandegar Farzami","flag":"ir","seed":"2"}],[{"name":"Parthsarthi Aru Mundhe","fullName":"Parthsarthi Arun Mundhe","flag":"in","seed":"12","rank":1366}]]},
               {"timing":"before","time":"11:00","event":"WSQ","round":"QR2","teams":[[{"name":"Jennifer Luikham","flag":"in","seed":"6","rank":1237}],[{"name":"Bela Tamhankar","flag":"in"}]]},
               {"timing":"before","time":"12:30","event":"WSQ","round":"QR2","teams":[[{"name":"Yashaswini Panwar","flag":"in","seed":"8","rank":1263}],[{"name":"Prathyusha Rachapudi","flag":"in","seed":"9","rank":1275}]]}
             ]
@@ -67,7 +67,7 @@ const schedule = [
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Akanksha Nitture","flag":"in","seed":"3","rank":1116}],[{"name":"Yuka Matsumoto","flag":"jp","seed":"14","rank":1337}]]},
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Akanksha Nitture","fullName":"Akanksha Dileep Nitture","flag":"in","seed":"3","rank":1116}],[{"name":"Yuka Matsumoto","flag":"jp","seed":"14","rank":1337}]]},
               {"timing":"before","time":"11:00","event":"WSQ","round":"QR2","teams":[[{"name":"Maria Mikhailova","flag":"ru","seed":"7","rank":1244}],[{"name":"Mu Jie Tzeng","flag":"tw","seed":"13","rank":1337}]]},
               {"timing":"before","time":"12:30","event":"WSQ","round":"QR2","teams":[[{"name":"Sevil Yuldasheva","flag":"uz","seed":"1","rank":935}],[{"name":"Hiroko Kuwata","flag":"jp","seed":"10","rank":1314}]]}
             ]

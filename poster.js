@@ -40,6 +40,7 @@ const loadPosterArt = (() => {
       loadImage(posterArt.paper),
       loadImage(posterArt.labels),
       document.fonts.load('italic 300 38px "Roboto Condensed"'),
+      document.fonts.load('italic 500 74px "Roboto Condensed"'),
       document.fonts.load('italic 900 24px "Kanit"'),
     ]).then(([paper, labels]) => ({
       paper,
@@ -66,8 +67,29 @@ function courtLayout(name) {
   return 3
 }
 
-function drawPaper(ctx, paper, dayNumber) {
-  crop(ctx, paper, 0, 885 + (dayNumber - 1) * 328, 1080, 328, 0, 0)
+function drawPaper(ctx, paper, dayNumber, printedDay) {
+  const header = 885 + (Math.min(dayNumber, 7) - 1) * 328
+  crop(ctx, paper, 0, header, 1080, 328, 0, 0)
+  if (printedDay !== dayNumber || dayNumber > 7) {
+    // Replace only the printed digit, keeping the day's original paper and match layout.
+    const digit = ctx.getImageData(572, 257, 46, 63)
+    const { data, width } = digit
+    for (let y = 0; y < digit.height; y++) {
+      const row = y * width * 4
+      for (let x = 1; x < width - 1; x++) {
+        const offset = row + x * 4
+        // Blend the edges of the paper through the dark ink, preserving the lighter texture.
+        const ink = Math.min(1, Math.max(0, (210 - data[offset + 1]) / 40))
+        const shade = data[row] + (data[row + (width - 1) * 4] - data[row]) * x / (width - 1)
+        for (let c = 0; c < 3; c++) data[offset + c] += (shade - data[offset + c]) * ink
+      }
+    }
+    ctx.putImageData(digit, 572, 257)
+    ctx.fillStyle = '#090909'
+    ctx.font = 'italic 500 74px "Roboto Condensed"'
+    ctx.textAlign = 'center'
+    ctx.fillText(String(printedDay), 594, 316, 34)
+  }
   crop(ctx, paper, 0, 3181, 1080, 138, 0, 328)
   crop(ctx, paper, 0, 0, 1080, 885, 0, 465)
   if (dayNumber <= 2) crop(ctx, paper, 0, 3319, 1080, 182, 0, 1168)
@@ -163,11 +185,15 @@ function drawCourtName(ctx, art, name, layout, top, scale) {
   ctx.fillText(text, 1051, top - 7 * scale, 350)
 }
 
-async function playerFlags(players) {
+function flagSource(code) {
   // Pergamino uses a plain white flag for players competing without a national flag.
-  const codes = new Set(players.map(player => player.flag))
-  const visible = [...codes].filter(code => code !== 'ru' && code !== 'by' && Object.hasOwn(posterArt.flags, code))
-  return new Map(await Promise.all(visible.map(async code => [code, await loadImage(posterArt.flags[code])])))
+  if (code === 'ru' || code === 'by' || !Object.hasOwn(posterArt.flags, code)) return ''
+  return posterArt.flags[code]
+}
+
+async function playerFlags(players) {
+  const codes = new Set(players.map(player => player.flag).filter(flagSource))
+  return new Map(await Promise.all([...codes].map(async code => [code, await loadImage(flagSource(code))])))
 }
 
 function posterCanvas() {
@@ -187,14 +213,14 @@ function courtSponsorLayout(court, dayNumber) {
   return dayNumber === 2 && court.name === 'Court 4' ? 2 : courtLayout(court.name)
 }
 
-async function makePoster(court, dayNumber) {
+async function makePoster(court, dayNumber, printedDay = dayNumber) {
   const art = await loadPosterArt()
   const flags = await playerFlags(court.matches.flatMap(match => match.teams.flat()))
   const ctx = posterCanvas()
   const rows = rowPositions(court.matches.length, dayNumber)
   const layout = courtLayout(court.name)
   const green = dayNumber <= 2 ? '#3b6639' : '#096232'
-  drawPaper(ctx, art.paper, dayNumber)
+  drawPaper(ctx, art.paper, dayNumber, printedDay)
   court.matches.forEach((match, index) => {
     const { top, height } = rows[index]
     const scale = index === 0 || height > 120 ? 1 : Math.min(0.95, height / 96)

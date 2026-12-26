@@ -2,6 +2,10 @@
 
 Open `index.html` in a browser to view the Order of Play in Spanish or English. The schedules, fonts and artwork are local. Choose **Order of Play** or **Draws**. Each court or draw slide is rendered as a 1080 × 1350 PNG. Tap an image to preview it, then use **Guardar imagen** or **Save image**. On a phone that supports file sharing, select the option to save to Photos. You can also press and hold the image in the preview. Other browsers download the PNG. When served over HTTP, the selected post type, date or round, and language are included in the page URL.
 
+## Order of Play edits
+
+Tap a name on a court image or its preview to choose a player from the tournament's qualifying, singles and doubles entries. The image uses the chosen player's name and flag. Tap **DÍA** to choose a printed day from 1 to 9. **Reset** in the picker restores the original value for that field. Edits are saved locally for each court and date and carry through to the downloaded PNG. Tap elsewhere on the image to open its preview.
+
 ## Sponsor logos
 
 The **Sponsors** button edits each image separately. Upload a PNG, JPEG or WebP to the shared Pergamino Open sponsor folder in Google Drive. Use the sponsor's name as the filename, such as `Club Norte.png`. A transparent PNG gives the clearest print. Use one file per sponsor. Select a row to choose any logo in the Drive folder. The same logo can appear in more than one row. The site makes black and green versions automatically and uses the color of each row.
