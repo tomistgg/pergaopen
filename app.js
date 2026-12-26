@@ -6,7 +6,7 @@
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
     slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
     noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
-    practicePending: 'Próximamente',
+    time: 'Hora', addCourt: 'Agregar cancha', courtName: 'Nombre de la cancha',
     official: 'Programa oficial',
     pending: 'Orden de juego pendiente',
     missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
@@ -44,7 +44,7 @@
     fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
     slide: 'Image', prevSlide: 'Previous image', nextSlide: 'Next image',
     noDraw: 'The draw is pending. Check the official ITF schedule.',
-    practicePending: 'Coming soon',
+    time: 'Time', addCourt: 'Add court', courtName: 'Court name',
     official: 'Official schedule',
     pending: 'Order of play pending',
     missing: 'This day’s order of play is pending. Check the official ITF schedule.',
@@ -532,12 +532,80 @@ function drawCards() {
   })
 }
 
+const practiceKey = ['pergaopen', venue.source, 'practice'].join('/')
+let practiceCourts = ['']
+try {
+  const saved = JSON.parse(localStorage.getItem(practiceKey))
+  if (Array.isArray(saved) && saved.length && saved.every(name => typeof name === 'string')) {
+    practiceCourts = saved
+  }
+} catch {
+  // The practice table still works when storage is disabled.
+}
+
+function savePractice() {
+  try {
+    localStorage.setItem(practiceKey, JSON.stringify(practiceCourts))
+  } catch {
+    // Keep the current court names in memory.
+  }
+}
+
+function practiceTime(minutes) {
+  const hours = String(Math.floor(minutes / 60)).padStart(2, '0')
+  return hours + (minutes % 60 ? ':30' : ':00')
+}
+
+function renderPractice() {
+  const labels = copy[lang]
+  const table = byId('practice').querySelector('table')
+  table.style.setProperty('--court-count', practiceCourts.length)
+  const time = element('th', '', labels.time)
+  time.scope = 'col'
+  const headers = practiceCourts.map((name, index) => {
+    const header = element('th')
+    header.scope = 'col'
+    const input = element('input')
+    input.type = 'text'
+    input.placeholder = labels.court + ' ' + (index + 1)
+    input.setAttribute('aria-label', labels.courtName + ' ' + (index + 1))
+    input.value = name
+    input.oninput = () => {
+      practiceCourts[index] = input.value
+      savePractice()
+    }
+    header.append(input)
+    return header
+  })
+  table.tHead.rows[0].replaceChildren(time, ...headers)
+
+  const rows = []
+  for (let start = 7 * 60; start < 22 * 60; start += 30) {
+    const row = element('tr')
+    const interval = element('th', '', practiceTime(start) + ' – ' + practiceTime(start + 30))
+    interval.scope = 'row'
+    row.append(interval, ...practiceCourts.map(() => element('td')))
+    rows.push(row)
+  }
+  table.tBodies[0].replaceChildren(...rows)
+  byId('add-court').textContent = '+ ' + labels.addCourt
+}
+
+byId('add-court').onclick = () => {
+  practiceCourts.push('')
+  savePractice()
+  renderPractice()
+  const input = byId('practice').querySelector('th:last-child input')
+  input.focus()
+  input.scrollIntoView({ block: 'nearest', inline: 'end' })
+}
+
 function renderCards(cards, emptyMessage) {
   const labels = copy[lang]
   const isDraw = type === 'draws'
   byId('official').textContent = labels.official
-  byId('empty').hidden = cards.length > 0
-  byId('empty').textContent = emptyMessage
+  byId('empty').hidden = cards.length > 0 || !emptyMessage
+  byId('empty').textContent = emptyMessage || ''
   byId('pager').hidden = cards.length < 2
   byId('previous').setAttribute('aria-label', isDraw ? labels.prevSlide : labels.previous)
   byId('next').setAttribute('aria-label', isDraw ? labels.nextSlide : labels.next)
@@ -602,6 +670,8 @@ function updateSelection() {
   const isOrder = type === 'order'
   postType.value = type
   byId('official').hidden = type === 'practice'
+  byId('practice').hidden = type !== 'practice'
+  byId('add-court').hidden = type !== 'practice'
   byId('dates').hidden = !isOrder
   byId('rounds').hidden = !isDraw
   byId('discipline').hidden = !isDraw
@@ -626,7 +696,7 @@ function updateSelection() {
   const pages = {
     order: { title: labels.title, empty: labels.missing, cards: orderCards, params: { date: iso(day) } },
     draws: { title: labels.drawTitle, empty: labels.noDraw, cards: drawCards, params: { round, discipline } },
-    practice: { title: 'Practice', empty: labels.practicePending, cards: () => [] },
+    practice: { title: 'Practice', cards: () => [] },
   }
   const page = pages[type]
   document.title = page.title + ' · Pergamino Open'
@@ -634,6 +704,7 @@ function updateSelection() {
   const query = new URLSearchParams({ type, ...page.params, lang })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
   renderCards(page.cards(), page.empty)
+  if (type === 'practice') renderPractice()
 }
 
 for (const button of document.querySelectorAll('[data-lang]')) {
