@@ -6,7 +6,7 @@
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
     slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
     noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
-    readOnly: 'Solo lectura', editCode: 'Código de edición', logout: 'Salir de edición',
+    readOnly: 'Solo lectura', editCode: 'Código', logout: 'Salir',
     editing: 'Edición activa', saving: 'Guardando…', saved: 'Guardado', loading: 'Cargando horarios…',
     invalidCode: 'Código incorrecto.', tooManyAttempts: 'Esperá un minuto antes de volver a intentar.',
     disconnected: 'Sin conexión. Reconectando…', expired: 'La sesión venció. Volvé a ingresar el código.',
