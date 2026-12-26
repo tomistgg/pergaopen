@@ -73,7 +73,8 @@ function sponsorNames(row) {
 
 function logoForRow(row, name) {
   const logo = uploadedSponsors.get(name)
-  return row === 'upper' || row === 'lower' ? logo.green : logo.black
+  if (row !== 'upper' && row !== 'lower') return logo.black
+  return brand === 'wtarg' ? logo.blue : logo.green
 }
 
 function uploadedLogo(image) {
@@ -112,7 +113,7 @@ function uploadedLogo(image) {
     ink.fillRect(0, 0, mark.width, mark.height)
     return mark
   }
-  return { black: print('#090909'), green: print('#086232') }
+  return { black: print('#090909'), green: print('#086232'), blue: print('#245f91') }
 }
 
 async function loadUploadedSponsors() {
@@ -139,17 +140,31 @@ async function loadUploadedSponsors() {
 }
 
 let logosReady
+let wtargLogo
 
 function loadSponsorLogos() {
   logosReady ??= loadUploadedSponsors().catch(() => {
     // When the catalog is unavailable, the player images can still be exported without sponsors.
   })
+  if (brand === 'wtarg') {
+    return Promise.all([logosReady, loadImage(brandOptions.wtarg.logo)]).then(([, logo]) => {
+      if (wtargLogo) return
+      // The app icon has a navy square around the circular badge.
+      wtargLogo = document.createElement('canvas')
+      wtargLogo.width = wtargLogo.height = 240
+      const ctx = wtargLogo.getContext('2d')
+      ctx.arc(120, 120, 120, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.drawImage(logo, 40, 42, 240, 240, 0, 0, 240, 240)
+    })
+  }
   return logosReady
 }
 
 function drawSponsorRow(ctx, key, names, center, height) {
-  if (!names.length) return
   const marks = names.map(name => logoForRow(key, name))
+  if (brand === 'wtarg' && key === 'top') marks.unshift(wtargLogo)
+  if (!marks.length) return
   const gap = Math.min(65, 230 / marks.length)
   const sizes = marks.map(mark => Math.min(1, height / mark.height, 260 / mark.width))
   const content = marks.reduce((sum, mark, i) => sum + mark.width * sizes[i], 0)
@@ -171,20 +186,33 @@ function sameSponsors(a, b) {
 function paintSponsors(ctx, card, selection) {
   const row = (key, y, h) => drawSponsorRow(ctx, key, selection[key], y, h)
   const { layout } = card
+  const split = layout === 'left' || layout === 'right'
+  const wtarg = brand === 'wtarg'
+  if (wtarg && !selection.top.length && !selection.header.length) {
+    // The site emblem occupies the two empty header rows.
+    const size = split ? 106 : 132
+    ctx.drawImage(wtargLogo, (1080 - size) / 2, 15, size, size)
+  } else {
+    if (split && !wtarg) {
+      drawSponsorRow(ctx, 'top', selection.top.filter(name => name !== 'Pergamino Open'), 48, 47)
+    } else {
+      row('top', split ? 48 : layout === 'court' ? 60 : 72, split ? 47 : 55)
+    }
+    row('header', split ? 104 : layout === 'court' ? 127 : 138, split ? 45 : 55)
+  }
   if (layout === 'cover') {
-    for (const [key, [center, height]] of Object.entries(coverRows)) row(key, center, height)
+    for (const [key, [center, height]] of Object.entries(coverRows)) {
+      if (key !== 'top' && key !== 'header') row(key, center, height)
+    }
     return
   }
-  if (layout === 'left' || layout === 'right') {
+  if (split) {
     // The two carousel slides share one tournament emblem across their inside edges.
-    const top = selection.top.filter(name => name !== 'Pergamino Open')
-    drawSponsorRow(ctx, 'top', top, 48, 47)
-    if (selection.top.includes('Pergamino Open')) {
-      const brand = logoForRow('top', 'Pergamino Open')
+    if (!wtarg && selection.top.includes('Pergamino Open')) {
+      const emblem = logoForRow('top', 'Pergamino Open')
       const [x, y, width, height] = card.emblem
-      ctx.drawImage(brand, x, y, width, height)
+      ctx.drawImage(emblem, x, y, width, height)
     }
-    row('header', 104, 45)
     row('upper', 162, 50)
     row('lower', 1177, 50)
     row('footer', 1235, 46)
@@ -193,8 +221,6 @@ function paintSponsors(ctx, card, selection) {
   }
 
   const court = layout === 'court'
-  row('top', court ? 60 : 72, 55)
-  row('header', court ? 127 : 138, 55)
   if (court) {
     row('upper', 389, 94)
     row('lower', card.end + 70, Math.min(108, 1170 - card.end))

@@ -67,7 +67,53 @@ function courtLayout(name) {
   return 3
 }
 
+function drawWtargPaper(ctx) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, 1350)
+  gradient.addColorStop(0, '#f8fafc')
+  gradient.addColorStop(0.55, '#eaf3fb')
+  gradient.addColorStop(1, '#b9d8f4')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, 1080, 1350)
+  // Faint court markings sit behind the match rows and sponsor artwork.
+  ctx.save()
+  ctx.translate(540, 1200)
+  ctx.rotate(-0.18)
+  ctx.strokeStyle = '#ffffff52'
+  ctx.lineWidth = 9
+  ctx.strokeRect(-470, -195, 940, 390)
+  ctx.strokeRect(-470, -146, 940, 292)
+  ctx.strokeRect(-253, -146, 506, 292)
+  ctx.beginPath()
+  ctx.moveTo(-253, 0)
+  ctx.lineTo(253, 0)
+  ctx.moveTo(0, -195)
+  ctx.lineTo(0, 195)
+  ctx.stroke()
+  ctx.restore()
+  ctx.fillStyle = '#75aadb'
+  ctx.fillRect(0, 0, 1080, 8)
+  ctx.fillStyle = '#0a3366'
+  ctx.fillRect(0, 1342, 1080, 8)
+}
+
+function drawWtargHeading(ctx, title, subtitle, y) {
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#0a3366'
+  ctx.font = 'italic 900 96px Kanit'
+  ctx.fillText(title, 540, y, 1000)
+  ctx.fillStyle = '#245f91'
+  ctx.font = 'italic 500 68px "Roboto Condensed"'
+  ctx.fillText(subtitle, 540, y + 67, 960)
+}
+
 function drawPaper(ctx, paper, dayNumber, printedDay) {
+  if (brand === 'wtarg') {
+    drawWtargPaper(ctx)
+    drawWtargHeading(ctx, 'PROGRAMACIÓN', 'DÍA ' + printedDay, 244)
+    ctx.font = 'italic 700 28px "Roboto Condensed"'
+    ctx.fillText(venue.city.toUpperCase() + ' · ' + venue.grades, 540, 1330, 960)
+    return
+  }
   const header = 885 + (Math.min(dayNumber, 7) - 1) * 328
   crop(ctx, paper, 0, header, 1080, 328, 0, 0)
   if (printedDay !== dayNumber || dayNumber > 7) {
@@ -115,7 +161,7 @@ function paintFlag(ctx, image, x, y, width, height) {
   }
 }
 
-function drawFlag(ctx, image, right, y, height, width, green, options = {}) {
+function drawFlag(ctx, image, right, y, height, width, color, options = {}) {
   const { edge = right ? 1045 : 30, opacity = 0.68, inset = 0, transparentColor = 'transparent' } = options
   const x = right ? edge - width : edge
   ctx.globalAlpha = opacity
@@ -123,12 +169,12 @@ function drawFlag(ctx, image, right, y, height, width, green, options = {}) {
   ctx.globalAlpha = 1
   const gradient = ctx.createLinearGradient(x + inset, 0, x + width - inset, 0)
   gradient.addColorStop(right ? 1 : 0, transparentColor)
-  gradient.addColorStop(right ? 0 : 1, green)
+  gradient.addColorStop(right ? 0 : 1, color)
   ctx.fillStyle = gradient
   ctx.fillRect(x, y, width, height)
 }
 
-function drawTeam(ctx, team, flags, right, top, height, green) {
+function drawTeam(ctx, team, flags, right, top, height, color) {
   const doubles = team.length === 2
   const size = height / team.length
   const inset = height > 120 ? 143 : 114
@@ -139,7 +185,7 @@ function drawTeam(ctx, team, flags, right, top, height, green) {
   ctx.textBaseline = 'alphabetic'
   team.forEach((player, index) => {
     const y = top + index * size
-    drawFlag(ctx, flags.get(player.flag), right, y, size, flagWidth, green)
+    drawFlag(ctx, flags.get(player.flag), right, y, size, flagWidth, color)
     const family = player.family || player.name.split(' ').at(-1)
     const first = player.name.slice(0, -family.length).trim()
     ctx.fillStyle = '#fff'
@@ -219,17 +265,17 @@ async function makePoster(court, dayNumber, printedDay = dayNumber) {
   const ctx = posterCanvas()
   const rows = rowPositions(court.matches.length, dayNumber)
   const layout = courtLayout(court.name)
-  const green = dayNumber <= 2 ? '#3b6639' : '#096232'
+  const color = brand === 'wtarg' ? '#245f91' : dayNumber <= 2 ? '#3b6639' : '#096232'
   drawPaper(ctx, art.paper, dayNumber, printedDay)
   court.matches.forEach((match, index) => {
     const { top, height } = rows[index]
     const scale = index === 0 || height > 120 ? 1 : Math.min(0.95, height / 96)
     drawTiming(ctx, art, match, top, scale)
     if (!index) drawCourtName(ctx, art, court.name, layout, top, scale)
-    ctx.fillStyle = green
+    ctx.fillStyle = color
     ctx.fillRect(30, top, 1015, height)
-    drawTeam(ctx, match.teams[0], flags, false, top, height, green)
-    drawTeam(ctx, match.teams[1], flags, true, top, height, green)
+    drawTeam(ctx, match.teams[0], flags, false, top, height, color)
+    drawTeam(ctx, match.teams[1], flags, true, top, height, color)
     const size = height * 0.60
     ctx.drawImage(art.versus, 538 - size * 0.53, top + (height - size) / 2, size * 1.06, size)
   })

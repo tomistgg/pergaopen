@@ -1,6 +1,6 @@
 ﻿const copy = {
   es: {
-    title: 'Orden de juego', dates: 'Día de juego', postType: 'Tipo de publicación',
+    brand: 'Marca', title: 'Orden de juego', dates: 'Día de juego', postType: 'Tipo de publicación',
     drawTitle: 'Cuadros', round: 'Ronda', discipline: 'Modalidad', doubles: 'Dobles',
     drawRounds: { R32: 'Ronda de 32', R16: 'Octavos', QF: 'Cuartos', SF: 'Semifinales' },
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
@@ -38,6 +38,7 @@
     sponsorRows: {
       top: 'Negro superior · Fila 1', header: 'Negro superior · Fila 2',
       upper: 'Verde superior', lower: 'Verde inferior',
+      blueUpper: 'Azul superior', blueLower: 'Azul inferior',
       footer: 'Negro inferior · Fila 1', bottom: 'Negro inferior · Fila 2',
     },
     save: 'Guardar imagen', close: 'Cerrar', loading: 'Preparando imagen…',
@@ -53,7 +54,7 @@
     },
   },
   en: {
-    title: 'Order of play', dates: 'Day of play', postType: 'Post type',
+    brand: 'Brand', title: 'Order of play', dates: 'Day of play', postType: 'Post type',
     drawTitle: 'Draws', round: 'Round', discipline: 'Event', doubles: 'Doubles',
     drawRounds: { R32: 'Round of 32', R16: 'Round of 16', QF: 'Quarterfinals', SF: 'Semifinals' },
     fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
@@ -91,6 +92,7 @@
     sponsorRows: {
       top: 'Top black · Row 1', header: 'Top black · Row 2',
       upper: 'Upper green', lower: 'Lower green',
+      blueUpper: 'Upper blue', blueLower: 'Lower blue',
       footer: 'Bottom black · Row 1', bottom: 'Bottom black · Row 2',
     },
     save: 'Save image', close: 'Close', loading: 'Preparing image…',
@@ -143,6 +145,20 @@ const iso = date => date.toISOString().slice(0, 10)
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
 const params = new URLSearchParams(location.search)
 let lang = params.get('lang') === 'en' ? 'en' : 'es'
+const brandPicker = byId('brand')
+const brandOptions = {
+  pergaopen: { title: 'Pergamino Open', logo: 'assets/pergamino-open.jpg' },
+  wtarg: { title: 'WTARG', logo: 'assets/wtarg-app-icon.png' },
+}
+let brand = params.get('brand')
+if (!brand) {
+  try {
+    brand = localStorage.getItem('pergaopen/brand')
+  } catch {
+    // The URL also carries the selected brand when browser storage is disabled.
+  }
+}
+if (!Object.hasOwn(brandOptions, brand)) brand = 'pergaopen'
 const postType = byId('post-type')
 postType.value = params.get('type')
 let type = postType.value || 'order'
@@ -229,7 +245,7 @@ function showCoverRows(frame, card, selection, openSponsors) {
     const button = element('button', 'cover-row')
     button.type = 'button'
     button.dataset.row = key
-    button.title = copy[lang].sponsors + ' · ' + copy[lang].sponsorRows[key]
+    button.title = copy[lang].sponsors + ' · ' + sponsorRowLabel(key)
     button.setAttribute('aria-label', button.title)
     button.setAttribute('aria-haspopup', 'dialog')
     button.style.top = (center - height / 2) / 1350 * 100 + '%'
@@ -260,10 +276,17 @@ function showPreview(image, file, card, selection, change, openSponsors) {
 
 const sponsorSelections = new Map()
 
+function sponsorRowLabel(key) {
+  const rows = copy[lang].sponsorRows
+  if (brand === 'wtarg' && key === 'upper') return rows.blueUpper
+  if (brand === 'wtarg' && key === 'lower') return rows.blueLower
+  return rows[key]
+}
+
 function readSponsorSelection(card) {
-  if (sponsorSelections.has(card.key)) return sponsorSelections.get(card.key)
+  if (sponsorSelections.has(card.sponsorKey)) return sponsorSelections.get(card.sponsorKey)
   try {
-    const saved = JSON.parse(localStorage.getItem(card.key))
+    const saved = JSON.parse(localStorage.getItem(card.sponsorKey))
     // Earlier covers had only the four black rows.
     const rows = card.layout === 'cover' ? { upper: [], lower: [], ...saved } : saved
     if (rows && Object.keys(card.sponsors).every(key => Array.isArray(rows[key]))) return rows
@@ -275,12 +298,12 @@ function readSponsorSelection(card) {
 
 function saveSponsorSelection(card, selection) {
   const reset = Object.keys(card.sponsors).every(key => sameSponsors(card.sponsors[key], selection[key]))
-  sponsorSelections.set(card.key, reset ? card.sponsors : selection)
+  sponsorSelections.set(card.sponsorKey, reset ? card.sponsors : selection)
   try {
     if (reset) {
-      localStorage.removeItem(card.key)
+      localStorage.removeItem(card.sponsorKey)
     } else {
-      localStorage.setItem(card.key, JSON.stringify(selection))
+      localStorage.setItem(card.sponsorKey, JSON.stringify(selection))
     }
   } catch {
     // Keep the new image available for download in this session.
@@ -290,7 +313,7 @@ function saveSponsorSelection(card, selection) {
 function sponsorField(key, selected, refresh, thumbnails) {
   const labels = copy[lang]
   const field = element('fieldset', 'sponsor-field')
-  field.setAttribute('aria-label', labels.sponsorRows[key])
+  field.setAttribute('aria-label', sponsorRowLabel(key))
   const actions = element('div', 'row-actions')
   const options = element('div', 'sponsor-options')
   for (const [label, checked] of [[labels.all, true], [labels.none, false]]) {
@@ -347,7 +370,7 @@ async function editSponsors(card, selection, apply, initialRow = 'top') {
     fields.replaceChildren(picker)
     for (const key of rows) {
       const field = sponsorField(key, selection[key], refresh, thumbnails)
-      const button = element('button', '', labels.sponsorRows[key])
+      const button = element('button', '', sponsorRowLabel(key))
       button.type = 'button'
       button.dataset.target = key
       button.append(element('span'))
@@ -399,6 +422,11 @@ async function editSponsors(card, selection, apply, initialRow = 'top') {
 
 function renderCard(card) {
   const { title, filename } = card
+  // Player edits follow the match, while each brand has its own sponsor selection.
+  card.sponsorKey = brand === 'wtarg' ? card.key + '/wtarg' : card.key
+  if (brand === 'wtarg') {
+    for (const key of Object.keys(card.sponsors)) card.sponsors[key] = []
+  }
   const section = element('section', 'court')
   const image = element('img', 'poster')
   image.alt = card.alt
@@ -507,7 +535,7 @@ function orderCards() {
   byId('official').href = sheet?.pdf || venue.source
   return (sheet?.courts || []).map(court => {
     const title = courtName(court.name)
-    const filename = ['pergaopen', iso(day), venue.city, title].join('-').toLowerCase().replaceAll(' ', '-') + '.png'
+    const filename = [brand, iso(day), venue.city, title].join('-').toLowerCase().replaceAll(' ', '-') + '.png'
     const dayNumber = week.indexOf(day) + 1
     const rows = rowPositions(court.matches.length, dayNumber)
     const last = rows.at(-1)
@@ -534,8 +562,9 @@ function drawCards() {
   byId('official').href = venue.source.replace('order-of-play/', 'draws-and-results/')
   if (!matches) return []
   const event = discipline === 'S' ? 'Singles' : labels.doubles
-  const heading = [venue.city, event, labels.drawRounds[round]].join(' · ')
-  const filename = ['pergaopen', venue.city, round, discipline].join('-').toLowerCase()
+  const roundName = labels.drawRounds[round]
+  const heading = [venue.city, event, roundName].join(' · ')
+  const filename = [brand, venue.city, round, discipline].join('-').toLowerCase()
   const templates = drawArt[round + '-' + discipline]
   const key = ['pergaopen', venue.source, round, discipline].join('/')
   if (!templates) {
@@ -559,7 +588,7 @@ function drawCards() {
     }
     if (layout === 'cover') {
       card.alt = heading + '. ' + title
-      card.createImage = () => makeDrawPoster(template, [])
+      card.createImage = () => makeDrawPoster(template, [], roundName, event)
     } else {
       card.editor = drawEditor(card, pages[index], template, heading + '. ' + title)
       card.createImage = card.editor.createImage
@@ -593,6 +622,7 @@ function renderCards(cards, emptyMessage) {
 function render() {
   const labels = copy[lang]
   document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en-GB'
+  brandPicker.setAttribute('aria-label', labels.brand)
   postType.setAttribute('aria-label', labels.postType)
   byId('tournament-flag').src = 'assets/flags/' + venue.flag + '.png'
   byId('tournament').querySelector('span').textContent = venue.city + ' · ' + venue.grades
@@ -677,12 +707,34 @@ function updateSelection() {
     practice: { title: 'Practice', cards: () => [], params: { date: iso(practiceDay) } },
   }
   const page = pages[type]
-  document.title = page.title + ' · Pergamino Open'
+  document.title = page.title + ' · ' + brandOptions[brand].title
   document.querySelector('main').setAttribute('aria-label', page.title)
-  const query = new URLSearchParams({ type, ...page.params, lang })
+  const query = new URLSearchParams({ type, ...page.params, lang, brand })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
   renderCards(page.cards(), page.empty)
   renderPractice(isPractice ? iso(practiceDay) : null)
+}
+
+function applyBrand() {
+  const { title, logo } = brandOptions[brand]
+  document.documentElement.dataset.brand = brand
+  brandPicker.value = brand
+  const image = document.querySelector('.logo')
+  image.src = logo
+  image.alt = title
+  document.querySelector('link[rel="icon"]').href = logo
+  document.querySelector('.instagram').hidden = brand === 'wtarg'
+}
+
+brandPicker.onchange = () => {
+  brand = brandPicker.value
+  try {
+    localStorage.setItem('pergaopen/brand', brand)
+  } catch {
+    // The current selection still applies to this page.
+  }
+  applyBrand()
+  updateSelection()
 }
 
 for (const button of document.querySelectorAll('[data-lang]')) {
@@ -721,4 +773,5 @@ byId('preview').onclose = () => {
 byId('previous').onclick = () => selectCourt(courtIndex - 1)
 byId('next').onclick = () => selectCourt(courtIndex + 1)
 byId('court-choice').onchange = event => selectCourt(event.target.selectedIndex)
+applyBrand()
 render()
