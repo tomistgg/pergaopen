@@ -1,4 +1,16 @@
-﻿// Each round uses the original cover and two halves of the Instagram bracket.
+﻿function drawPlayerName(ctx, text, x, top, height, maxWidth, align) {
+  ctx.save()
+  ctx.translate(x, top + height * 0.84)
+  ctx.scale(0.9, 1)
+  ctx.textAlign = align
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#fff'
+  ctx.font = 'italic 500 ' + height * 0.9 + 'px "Roboto Condensed"'
+  ctx.fillText(text.toUpperCase(), 0, 0, maxWidth / 0.9)
+  ctx.restore()
+}
+
+// Each round uses the original cover and two halves of the Instagram bracket.
 // The original artwork supplies the sponsors, headings and blank advancement slots.
 function drawEntry(ctx, team, flags, x, y, width, height) {
   const green = '#096232'
@@ -11,15 +23,7 @@ function drawEntry(ctx, team, flags, x, y, width, height) {
   drawFlag(ctx, flags.get(last.flag), true, y, height, flagWidth, green, x + width)
 
   const text = team.length === 1 ? first.name : team.map(player => player.family).join('/')
-  ctx.save()
-  ctx.translate(x + width / 2, y + height * 0.84)
-  ctx.scale(0.9, 1)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = '#fff'
-  ctx.font = 'italic 500 ' + height * 0.9 + 'px "Roboto Condensed"'
-  ctx.fillText(text.toUpperCase(), 0, 0, (width - flagWidth * 1.25) / 0.9)
-  ctx.restore()
+  drawPlayerName(ctx, text, x + width / 2, y, height, width - flagWidth * 1.25, 'center')
 }
 
 async function makeDrawPoster(template, matches) {
@@ -118,17 +122,16 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
 
   ctx.save()
   ctx.clip()
-  ctx.textBaseline = 'middle'
-  ctx.textAlign = 'left'
+  const nameWidth = width - nameInset - (tag ? 68 : 16)
   team.forEach((player, index) => {
     const top = y + Math.round(index * row)
     const bottom = y + Math.round((index + 1) * row)
     drawFlag(ctx, flags.get(player.flag), false, top, bottom - top, flagWidth, green, x)
-    ctx.fillStyle = '#fff'
-    ctx.font = 'italic 700 32px "Roboto Condensed"'
-    ctx.fillText(player.family.toUpperCase(), x + nameInset, top + row / 2 + 2, width - nameInset - (tag ? 68 : 16))
+    drawPlayerName(ctx, player.family, x + nameInset, top, row, nameWidth, 'left')
   })
   if (tag) {
+    ctx.fillStyle = '#fff'
+    ctx.textBaseline = 'middle'
     ctx.textAlign = 'right'
     ctx.font = 'italic 500 23px "Roboto Condensed"'
     ctx.fillText('(' + tag + ')', x + width - 15, y + height / 2 + 1)
@@ -140,7 +143,8 @@ async function makeOpeningDraw(matches) {
   const [cover, left, right] = await Promise.all(drawArt['R16-S'].map(template => loadImage(template.src)))
   const flags = await playerFlags(matches.flat(2))
   await Promise.all([
-    document.fonts.load('italic 700 32px "Roboto Condensed"'),
+    document.fonts.load('italic 500 41px "Roboto Condensed"'),
+    document.fonts.load('italic 700 33px "Roboto Condensed"'),
     document.fonts.load('italic 900 56px Kanit'),
   ])
   const ctx = posterCanvas()
