@@ -181,6 +181,7 @@ a { text-decoration: none; }
 #pager { display: none; }
 #courts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
 #courts:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#courts.draws:has(> :only-child) { grid-template-columns: min(100%, 600px); justify-content: center; }
 .court { display: grid; gap: 8px; }
 .open-card { display: block; width: 100%; background: white; box-shadow: 0 2px 9px #0e3c201a; }
 .poster { display: block; width: 100%; height: auto; }
@@ -265,7 +266,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .wrap { width: 94%; }
   #tournament { font-size: 13px; }
   #post-type { font-size: 13px; }
-  #rounds button { font-size: 12px; }
+  #rounds { grid-auto-columns: auto; }
+  #rounds button { font-size: clamp(11px, 3.25vw, 12px); padding-inline: 3px; }
   #official { font-size: 11px; }
 }
 

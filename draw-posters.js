@@ -35,3 +35,126 @@ async function makeDrawPoster(template, matches) {
   }
   return exportPoster(ctx)
 }
+
+// Opening rounds use one full bracket, with the two halves facing inwards.
+function drawOpeningPaper(ctx, cover, left, right, doubles) {
+  // Keep the original sponsors and clubhouse photograph above and below the draw.
+  crop(ctx, cover, 0, 0, 1080, 178, 0, 0)
+  ctx.drawImage(cover, 0, 178, 1080, 342, 0, 178, 1080, 522)
+  // Blend the clubhouse into the green mural across the middle of the bracket.
+  ctx.save()
+  const fade = ctx.createLinearGradient(0, 500, 0, 700)
+  fade.addColorStop(0, 'black')
+  fade.addColorStop(1, 'transparent')
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.fillStyle = fade
+  ctx.fillRect(0, 0, 1080, 700)
+  ctx.globalCompositeOperation = 'destination-over'
+  ctx.drawImage(cover, 0, 760, 1080, 410, 0, 500, 1080, 670)
+  ctx.restore()
+  crop(ctx, cover, 0, 1170, 1080, 180, 0, 1170)
+
+  const topLeft = sponsorMarks(left, 50, 80)
+  const topRight = sponsorMarks(right, 50, 80)
+  ctx.drawImage(topLeft, 65, 0, 430, 80, 24, 200, 247, 46)
+  ctx.drawImage(topRight, 565, 0, 450, 80, 800, 200, 256, 46)
+  const bottomLeft = sponsorMarks(left, 1220, 100)
+  const bottomRight = sponsorMarks(right, 1220, 100)
+  ctx.drawImage(bottomLeft, 62, 0, 285, 100, 26, 1179, 266, 93)
+  ctx.drawImage(bottomRight, 660, 0, 357, 100, 754, 1179, 300, 84)
+
+  ctx.fillStyle = '#090909'
+  ctx.textAlign = 'center'
+  ctx.font = 'italic 700 33px "Roboto Condensed"'
+  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, 206)
+  ctx.font = 'italic 900 56px Kanit'
+  ctx.fillText(doubles ? 'OCTAVOS DE FINAL' : 'RONDA DE 32', 540, 259, 510)
+}
+
+function drawBranches(ctx, edge, direction, centers) {
+  let points = centers
+  let x = edge
+  ctx.strokeStyle = '#075332'
+  ctx.fillStyle = '#075332'
+  ctx.lineWidth = 2.5
+  while (points.length > 1) {
+    const next = []
+    const joint = x + direction * 16
+    for (let i = 0; i < points.length; i += 2) {
+      const first = points[i]
+      const second = points[i + 1]
+      ctx.beginPath()
+      ctx.moveTo(x, first)
+      ctx.lineTo(joint, first)
+      ctx.lineTo(joint, second)
+      ctx.lineTo(x, second)
+      ctx.stroke()
+      ctx.fillRect(joint - 3.5, first - 3.5, 7, 7)
+      ctx.fillRect(joint - 3.5, second - 3.5, 7, 7)
+      next.push((first + second) / 2)
+    }
+    points = next
+    x = joint
+  }
+  ctx.beginPath()
+  ctx.moveTo(x, points[0])
+  ctx.lineTo(540, points[0])
+  ctx.stroke()
+}
+
+function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
+  const gradient = ctx.createLinearGradient(x, y, x + width, y)
+  gradient.addColorStop(0, '#087740')
+  gradient.addColorStop(1, '#075332')
+  ctx.fillStyle = gradient
+  ctx.beginPath()
+  ctx.roundRect(x, y, width, height, 10)
+  ctx.fill()
+
+  const row = height / team.length
+  const tag = team[0].tag
+  const flagWidth = 34
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'left'
+  team.forEach((player, index) => {
+    const middle = y + row * (index + 0.5)
+    ctx.drawImage(flags.get(player.flag), x + 12, middle - 11, flagWidth, 22)
+    ctx.font = 'italic 700 32px "Roboto Condensed"'
+    ctx.fillText(player.family.toUpperCase(), x + 59, middle + 2, width - (tag ? 127 : 75))
+  })
+  if (tag) {
+    ctx.textAlign = 'right'
+    ctx.font = 'italic 500 23px "Roboto Condensed"'
+    ctx.fillText('(' + tag + ')', x + width - 15, y + height / 2 + 1)
+  }
+}
+
+async function makeOpeningDraw(matches) {
+  const [cover, left, right] = await Promise.all(drawArt['R16-S'].map(template => loadImage(template.src)))
+  const flags = await playerFlags(matches.flat(2))
+  await Promise.all([
+    document.fonts.load('italic 700 32px "Roboto Condensed"'),
+    document.fonts.load('italic 900 56px Kanit'),
+  ])
+  const ctx = posterCanvas()
+  const doubles = matches[0][0].length === 2
+  drawOpeningPaper(ctx, cover, left, right, doubles)
+
+  const width = 429
+  const height = doubles ? 91 : 45
+  const perSide = matches.length
+  const gap = doubles ? 20 : 10
+  const midpointGap = doubles ? 10 : 14
+  const positions = Array.from({ length: perSide }, (_, index) =>
+    279 + index * (height + gap) + (index >= perSide / 2 ? midpointGap : 0))
+  const centers = positions.map(y => y + height / 2)
+  const teams = matches.flat()
+  for (const [side, x] of [31, 620].entries()) {
+    positions.forEach((y, index) => {
+      drawOpeningEntry(ctx, teams[side * perSide + index], flags, x, y, width, height)
+    })
+    drawBranches(ctx, side ? x : x + width, side ? -1 : 1, centers)
+  }
+  return exportPoster(ctx)
+}

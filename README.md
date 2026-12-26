@@ -13,8 +13,9 @@ The [WTARG Order of Play](https://wtarg.com/draws/?type=OP) supplied available p
 
 ## Draw graphics
 
-`draw-data.js` stores the official matchups in bracket order by tournament key, round and discipline. `draw-posters.js` uses the original covers and sponsor artwork in `assets/draw-art.js`, adding names and flags for each half of the draw. Each set has three images in posting order.
+`draw-data.js` stores the official matchups in bracket order by tournament key, round and discipline. `draw-posters.js` uses the original covers and sponsor artwork in `assets/draw-art.js`, adding names and flags for each half of the draw. The opening rounds each have a single two-sided bracket with the original Pergamino Open sponsor artwork. The later rounds use three images in posting order.
 
+- Singles round of 32 and doubles round of 16 use the [two-column bracket reference](https://www.instagram.com/p/DfIVU6xG-J_/?img_index=1).
 - Singles [round of 16](https://www.instagram.com/p/DbZZUdpEePo/?img_index=2), [quarterfinals](https://www.instagram.com/p/DbboALxERh5/?img_index=1) and [semifinals](https://www.instagram.com/p/DbeUDk1EaMe/?img_index=1)
 - Doubles [quarterfinals](https://www.instagram.com/p/DbZTS_QkQ79/?img_index=2) and [semifinals](https://www.instagram.com/p/Dbb0I9ikVsS/?img_index=1)
 

@@ -2,8 +2,8 @@
   es: {
     title: 'Orden de juego', dates: 'Día de juego', postType: 'Tipo de publicación',
     drawTitle: 'Cuadros', round: 'Ronda', discipline: 'Modalidad', doubles: 'Dobles',
-    drawRounds: { R16: 'Octavos', QF: 'Cuartos', SF: 'Semifinales' },
-    slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
+    drawRounds: { R32: 'Ronda de 32', R16: 'Octavos', QF: 'Cuartos', SF: 'Semifinales' },
+    fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
     slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
     noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
     official: 'Programa oficial',
@@ -26,8 +26,8 @@
   en: {
     title: 'Order of play', dates: 'Day of play', postType: 'Post type',
     drawTitle: 'Draws', round: 'Round', discipline: 'Event', doubles: 'Doubles',
-    drawRounds: { R16: 'Round of 16', QF: 'Quarterfinals', SF: 'Semifinals' },
-    slides: ['Cover', 'Top half', 'Bottom half'],
+    drawRounds: { R32: 'Round of 32', R16: 'Round of 16', QF: 'Quarterfinals', SF: 'Semifinals' },
+    fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
     slide: 'Image', prevSlide: 'Previous image', nextSlide: 'Next image',
     noDraw: 'The draw is pending. Check the official ITF schedule.',
     official: 'Official schedule',
@@ -70,7 +70,7 @@ function weeklyTournament(events) {
 }
 
 const venue = weeklyTournament(schedule)
-const rounds = ['R16', 'QF', 'SF']
+const rounds = ['R32', 'R16', 'QF', 'SF']
 const draws = drawData[venue.source.split('/').at(-3)] || {}
 const start = new Date(venue.days[0].date)
 const week = Array.from({ length: 8 }, (_, offset) => new Date(Date.UTC(
@@ -81,8 +81,8 @@ const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Bu
 const params = new URLSearchParams(location.search)
 let lang = params.get('lang') === 'en' ? 'en' : 'es'
 let type = params.get('type') === 'draws' ? 'draws' : 'order'
-let round = rounds.includes(params.get('round')) ? params.get('round') : rounds.findLast(key => draws[key]) || 'R16'
 let discipline = params.get('discipline') === 'D' ? 'D' : 'S'
+let round = rounds.includes(params.get('round')) ? params.get('round') : rounds.findLast(key => draws[key]?.[discipline])
 let day = week.find(date => iso(date) === params.get('date')) ||
   week.find(date => iso(date) === today) || week.at(-1)
 let courtIndex = 0
@@ -199,22 +199,37 @@ function orderCards() {
   })
 }
 
+function describePairing(match) {
+  return match.map(team => team.map(player => player.name).join(' / ')).join(' vs ')
+}
+
 function drawCards() {
   const labels = copy[lang]
   const matches = draws[round]?.[discipline]
-  const templates = drawArt[round + '-' + discipline]
   byId('official').href = venue.source.replace('order-of-play/', 'draws-and-results/')
-  if (!matches || !templates) return []
+  if (!matches) return []
   const event = discipline === 'S' ? 'Singles' : labels.doubles
   const heading = [venue.city, event, labels.drawRounds[round]].join(' · ')
+  const filename = ['pergaopen', venue.city, round, discipline].join('-').toLowerCase()
+  const templates = drawArt[round + '-' + discipline]
+  if (!templates) {
+    return [{
+      title: labels.fullDraw,
+      alt: [heading, ...matches.map(describePairing)].join('. '),
+      filename: filename + '.png',
+      createImage: () => makeOpeningDraw(matches),
+    }]
+  }
   const half = matches.length / 2
   const pages = [[], matches.slice(0, half), matches.slice(half)]
   return templates.map((template, index) => {
     const title = labels.slides[index]
-    const pairings = pages[index].map(match => match.map(team => team.map(p => p.name).join(' / ')).join(' vs '))
+    const pairings = pages[index].map(describePairing)
     const alt = [heading, title, ...pairings].join('. ')
-    const filename = ['pergaopen', venue.city, round, discipline, index + 1].join('-').toLowerCase() + '.png'
-    return { title, alt, filename, createImage: () => makeDrawPoster(template, pages[index]) }
+    return {
+      title, alt, filename: filename + '-' + (index + 1) + '.png',
+      createImage: () => makeDrawPoster(template, pages[index]),
+    }
   })
 }
 
@@ -263,9 +278,16 @@ function render() {
   }))
 
   byId('rounds').setAttribute('aria-label', labels.round)
-  byId('rounds').replaceChildren(...rounds.map(key => {
-    const button = element('button', '', labels.drawRounds[key])
-    button.disabled = !draws[key]
+  renderRounds()
+  updateSelection()
+}
+
+function renderRounds() {
+  const available = rounds.filter(key => draws[key]?.[discipline])
+  if (!available.includes(round)) round = available[0]
+  byId('rounds').replaceChildren(...available.map(key => {
+    const button = element('button', '', copy[lang].drawRounds[key])
+    button.dataset.round = key
     button.onclick = () => {
       round = key
       courtIndex = 0
@@ -273,7 +295,6 @@ function render() {
     }
     return button
   }))
-  updateSelection()
 }
 
 function updateSelection() {
@@ -288,12 +309,11 @@ function updateSelection() {
   byId('discipline').hidden = !isDraw
   const availableDates = week.filter(sheetFor)
   if (!availableDates.includes(day)) day = availableDates.at(-1) || day
-  if (draws[round] && !draws[round][discipline]) discipline = 'S'
-  Array.from(byId('rounds').children).forEach((button, index) => {
-    button.setAttribute('aria-pressed', round === rounds[index])
-  })
+  for (const button of byId('rounds').children) {
+    button.setAttribute('aria-pressed', button.dataset.round === round)
+  }
   for (const button of byId('discipline').children) {
-    button.disabled = !draws[round]?.[button.dataset.discipline]
+    button.disabled = !rounds.some(key => draws[key]?.[button.dataset.discipline])
     button.setAttribute('aria-pressed', button.dataset.discipline === discipline)
   }
   Array.from(byId('dates').children).forEach((button, index) => {
@@ -325,6 +345,7 @@ for (const button of byId('discipline').children) {
   button.onclick = () => {
     discipline = button.dataset.discipline
     courtIndex = 0
+    renderRounds()
     updateSelection()
   }
 }
