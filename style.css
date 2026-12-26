@@ -334,7 +334,7 @@ a { text-decoration: none; }
   font-size: 16px;
   text-align: center;
 }
-#practice .court-name { display: block; padding: 9px; overflow-wrap: anywhere; }
+#practice .court-name { flex: 1; min-width: 0; padding: 9px; overflow-wrap: anywhere; }
 #practice .delete-court, #practice .clear-slot {
   flex: none;
   display: grid;
@@ -428,6 +428,7 @@ button.practice-slot:hover { background: var(--hover); }
 .duration-choice { justify-content: space-between; font-variant-numeric: tabular-nums; }
 .duration-choice span { font-size: 13px; font-weight: 550; white-space: nowrap; }
 @media (max-width: 350px) {
+  #practice .court-arrow { width: 30px; }
   .duration-choice { gap: 6px; padding-inline: 8px; font-size: 14px; }
   .duration-choice span { font-size: 12px; }
 }
@@ -809,17 +810,19 @@ body:has(dialog[open]) { overflow: hidden; }
   #practice table { --court-width: calc(100cqw - var(--time-width)); }
   #practice thead th + th { scroll-snap-align: start; }
   #practice .court-arrow {
-    display: inline-block;
+    display: grid;
+    place-items: center;
+    flex: none;
     width: 34px;
     height: 44px;
     font-size: 24px;
     line-height: 1;
-    vertical-align: middle;
     touch-action: manipulation;
   }
   #practice .court-arrow:focus-visible { outline: 2px solid var(--selected); outline-offset: -3px; }
   #practice tbody th { font-size: 12px; }
   #practice input { padding-inline: 6px; }
+  #practice .court-controls:has(.court-arrow) input { padding-inline: 2px; }
   #practice td:has(.clear-slot) .practice-slot { padding-inline: 6px 34px; }
   .practice-slot .practice-match { grid-template-columns: 1fr; gap: 2px; padding: 8px 6px; }
   .training-list { flex-direction: column; font-size: 12px; }

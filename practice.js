@@ -536,33 +536,30 @@ function createPractice(venue, draws, legacyDate) {
     table.style.setProperty('--court-count', courts.length)
     const time = element('th', '', labels.time)
     time.scope = 'col'
-    if (courts.length > 1) {
-      // On phones the sticky time column stays visible while courts scroll horizontally.
-      const arrow = (text, label, direction) => {
-        const button = element('button', 'court-arrow', text)
-        button.type = 'button'
-        button.setAttribute('aria-label', label)
-        button.onclick = () => {
-          const width = table.tHead.rows[0].cells[1].getBoundingClientRect().width
-          const index = Math.round(practice.scrollLeft / width)
-          const next = (index + direction + courts.length) % courts.length
-          practice.scrollTo({ left: next * width, behavior: 'smooth' })
-        }
-        return button
+    function arrow(text, label, index) {
+      const button = element('button', 'court-arrow', text)
+      button.type = 'button'
+      button.setAttribute('aria-label', label)
+      button.onclick = () => {
+        const width = table.tHead.rows[0].cells[1].getBoundingClientRect().width
+        practice.scrollTo({ left: index * width, behavior: 'smooth' })
       }
-      time.prepend(arrow('‹', labels.previous, -1))
-      time.append(arrow('›', labels.next, 1))
+      return button
     }
     const headers = courts.map((court, index) => {
       const header = element('th')
       header.scope = 'col'
       const placeholder = labels.court + ' ' + (index + 1)
       const name = () => court.name.trim() || placeholder
-      if (!editing) {
-        header.append(element('span', 'court-name', name()))
-        return header
+      const controls = element('div', 'court-controls')
+      header.append(controls)
+      const input = editing ? element('input') : element('span', 'court-name', name())
+      controls.append(input)
+      if (courts.length > 1) {
+        controls.prepend(arrow('‹', labels.previous, (index + courts.length - 1) % courts.length))
+        controls.append(arrow('›', labels.next, (index + 1) % courts.length))
       }
-      const input = element('input')
+      if (!editing) return header
       input.type = 'text'
       input.maxLength = 80
       input.placeholder = placeholder
@@ -586,9 +583,7 @@ function createPractice(venue, draws, legacyDate) {
         remove.setAttribute('aria-label', remove.title)
         saveDay()
       }
-      const controls = element('div', 'court-controls')
-      controls.append(input, remove)
-      header.append(controls)
+      controls.append(remove)
       return header
     })
     table.tHead.rows[0].replaceChildren(time, ...headers)
