@@ -65,23 +65,120 @@ function createResultSelector(venue, selected, update) {
   }
 }
 
-async function drawResultPhoto(ctx, file) {
-  const { x, y, width, height } = resultPhoto
+async function loadResultPhoto(file) {
   const url = URL.createObjectURL(file)
-  const photo = new Image()
+  const image = new Image()
   try {
-    photo.src = url
-    await photo.decode()
-    const scale = Math.max(width / photo.width, height / photo.height)
-    const w = width / scale
-    const h = height / scale
-    ctx.save()
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(photo, (photo.width - w) / 2, (photo.height - h) / 2, w, h, x, y, width, height)
-    ctx.restore()
+    image.src = url
+    await image.decode()
+    return image
   } finally {
     URL.revokeObjectURL(url)
   }
+}
+
+// Keep the crop in original image pixels so the editor and export use the same rectangle.
+function resultCrop(image, zoom = 1, centerX = image.naturalWidth / 2, centerY = image.naturalHeight / 2) {
+  const scale = zoom * Math.max(resultPhoto.width / image.naturalWidth, resultPhoto.height / image.naturalHeight)
+  const width = resultPhoto.width / scale
+  const height = resultPhoto.height / scale
+  return {
+    zoom, width, height,
+    x: Math.max(0, Math.min(centerX - width / 2, image.naturalWidth - width)),
+    y: Math.max(0, Math.min(centerY - height / 2, image.naturalHeight - height)),
+  }
+}
+
+function drawResultPhoto(ctx, image, crop, x, y) {
+  ctx.save()
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, x, y, resultPhoto.width, resultPhoto.height)
+  ctx.restore()
+}
+
+function editResultPhoto(image, initial, apply) {
+  const labels = copy[lang]
+  const dialog = byId('photo-editor')
+  const canvas = byId('photo-crop')
+  const zoom = byId('photo-zoom')
+  canvas.width = resultPhoto.width
+  canvas.height = resultPhoto.height
+  const ctx = canvas.getContext('2d')
+  let crop = initial
+
+  function show(next) {
+    crop = next
+    zoom.value = crop.zoom
+    drawResultPhoto(ctx, image, crop, 0, 0)
+  }
+
+  function move(dx, dy, factor = 1) {
+    const bounds = canvas.getBoundingClientRect()
+    const level = Math.max(Number(zoom.min), Math.min(Number(zoom.max), crop.zoom * factor))
+    const centerX = crop.x + crop.width * (0.5 - dx / bounds.width)
+    const centerY = crop.y + crop.height * (0.5 - dy / bounds.height)
+    show(resultCrop(image, level, centerX, centerY))
+  }
+
+  // Pointer capture keeps a drag active even when the pointer leaves the frame.
+  const pointers = new Map()
+  canvas.onpointerdown = event => {
+    if (event.button !== 0 || pointers.size >= 2) return
+    canvas.setPointerCapture(event.pointerId)
+    pointers.set(event.pointerId, event)
+  }
+  canvas.onlostpointercapture = event => pointers.delete(event.pointerId)
+  canvas.onpointermove = event => {
+    const previous = pointers.get(event.pointerId)
+    if (!previous) return
+    pointers.set(event.pointerId, event)
+    const dx = event.clientX - previous.clientX
+    const dy = event.clientY - previous.clientY
+    if (pointers.size === 1) {
+      move(dx, dy)
+      return
+    }
+    const other = [...pointers.values()].find(point => point !== event)
+    const start = Math.hypot(previous.clientX - other.clientX, previous.clientY - other.clientY)
+    const distance = Math.hypot(event.clientX - other.clientX, event.clientY - other.clientY)
+    move(dx / 2, dy / 2, start ? distance / start : 1)
+  }
+
+  canvas.onkeydown = event => {
+    const steps = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }
+    if (!steps[event.key]) return
+    event.preventDefault()
+    move(...steps[event.key])
+  }
+  zoom.oninput = () => move(0, 0, Number(zoom.value) / crop.zoom)
+  byId('photo-title').textContent = labels.adjustPhoto
+  byId('photo-help').textContent = labels.photoHelp
+  canvas.setAttribute('aria-label', labels.adjustPhoto)
+  byId('photo-close').setAttribute('aria-label', labels.close)
+  byId('photo-close').onclick = () => dialog.close()
+  byId('photo-reset').textContent = labels.reset
+  byId('photo-reset').onclick = () => show(resultCrop(image))
+  byId('photo-apply').textContent = labels.apply
+  byId('photo-apply').onclick = async () => {
+    dialog.inert = true
+    try {
+      await apply(crop)
+      dialog.close()
+    } catch {
+      window.alert(labels.photoError)
+    } finally {
+      dialog.inert = false
+    }
+  }
+  dialog.onclose = () => {
+    if (dialog.open) return
+    canvas.onpointerdown = canvas.onpointermove = canvas.onlostpointercapture = canvas.onkeydown = null
+    zoom.oninput = byId('photo-reset').onclick = byId('photo-apply').onclick = null
+    dialog.onclose = null
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+  }
+  show(crop)
+  dialog.showModal()
 }
 
 function drawResultFlag(ctx, flag, x, y, w, h) {
@@ -174,7 +271,7 @@ async function makeResultPoster(match, photo) {
   ctx.lineWidth = 2
   ctx.strokeRect(62, 64, 956, 762)
   if (photo) {
-    await drawResultPhoto(ctx, photo)
+    drawResultPhoto(ctx, await loadResultPhoto(photo.file), photo.crop, resultPhoto.x, resultPhoto.y)
   } else {
     ctx.fillStyle = colors.tint
     ctx.fillRect(resultPhoto.x, resultPhoto.y, resultPhoto.width, resultPhoto.height)
@@ -205,36 +302,52 @@ function addResultPhotoPicker(frame, actions, card, update) {
   file.accept = 'image/*'
   file.hidden = true
   const area = element('button', 'result-photo')
-  const button = element('button', 'result-photo-button')
+  const change = element('button', 'result-photo-button', labels.changePhoto)
+  const adjust = element('button', 'result-photo-button', labels.adjustPhoto)
   const { x, y, width, height } = resultPhoto
   area.style.left = x / 1080 * 100 + '%'
   area.style.top = y / 1350 * 100 + '%'
   area.style.width = width / 1080 * 100 + '%'
   area.style.height = height / 1350 * 100 + '%'
-  area.onclick = button.onclick = () => file.click()
+
   function label() {
     const hasPhoto = resultPhotos.has(card.match)
-    button.hidden = !hasPhoto
-    button.textContent = labels.changePhoto
-    area.setAttribute('aria-label', hasPhoto ? labels.changePhoto : labels.addPhoto)
+    change.hidden = adjust.hidden = !hasPhoto
+    area.setAttribute('aria-label', hasPhoto ? labels.adjustPhoto : labels.addPhoto)
     area.textContent = hasPhoto ? '' : '+ ' + labels.addPhoto
   }
-  file.onchange = async () => {
-    const photo = file.files[0]
-    if (!photo) return
-    file.value = ''
-    const old = resultPhotos.get(card.match)
-    resultPhotos.set(card.match, photo)
+
+  async function edit(photo) {
     try {
-      await update()
-      label()
+      const image = await loadResultPhoto(photo.file)
+      if (!frame.isConnected || byId('photo-editor').open) return
+      editResultPhoto(image, photo.crop || resultCrop(image), async crop => {
+        const previous = resultPhotos.get(card.match)
+        resultPhotos.set(card.match, { file: photo.file, crop })
+        try {
+          await update()
+          label()
+        } catch (error) {
+          if (previous) resultPhotos.set(card.match, previous)
+          else resultPhotos.delete(card.match)
+          throw error
+        }
+      })
     } catch {
-      if (old) resultPhotos.set(card.match, old)
-      else resultPhotos.delete(card.match)
       window.alert(labels.photoError)
     }
   }
+
+  change.onclick = () => file.click()
+  adjust.onclick = () => edit(resultPhotos.get(card.match))
+  area.onclick = () => resultPhotos.has(card.match) ? adjust.click() : change.click()
+  file.onchange = () => {
+    const selected = file.files[0]
+    if (!selected) return
+    file.value = ''
+    edit({ file: selected })
+  }
   label()
   frame.append(area, file)
-  actions.prepend(button)
+  actions.prepend(change, adjust)
 }

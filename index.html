@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Orden de juego · Pergamino Open</title>
   <link rel="icon" href="assets/pergamino-open.jpg">
-  <link rel="stylesheet" href="style.css?v=bac370fd">
+  <link rel="stylesheet" href="style.css?v=e2009aed">
   <script defer src="schedule.js?v=c60c296a"></script>
   <script defer src="assets/poster-art.js?v=a2778208"></script>
   <script defer src="poster.js?v=a49e439a"></script>
@@ -15,8 +15,8 @@
   <script defer src="sponsors.js?v=68b7ce91"></script>
   <script defer src="order-editor.js?v=f6ad4160"></script>
   <script defer src="practice.js?v=dd9d87ce"></script>
-  <script defer src="result.js?v=90a23372"></script>
-  <script defer src="app.js?v=8bbb1911"></script>
+  <script defer src="result.js?v=ccf58bdc"></script>
+  <script defer src="app.js?v=dd0246f5"></script>
 </head>
 <body>
   <header class="masthead">
@@ -101,6 +101,22 @@
     <div class="editor-actions">
       <button id="picker-reset" type="button"></button>
       <button id="picker-apply" type="button" hidden></button>
+    </div>
+  </dialog>
+  <dialog id="photo-editor" aria-labelledby="photo-title">
+    <div class="editor-header">
+      <h2 id="photo-title"></h2>
+      <button id="photo-close" type="button">×</button>
+    </div>
+    <p id="photo-help"></p>
+    <canvas id="photo-crop" tabindex="0" aria-describedby="photo-help"></canvas>
+    <label class="photo-zoom">
+      Zoom
+      <input id="photo-zoom" type="range" min="1" max="4" step="0.01" value="1">
+    </label>
+    <div class="editor-actions">
+      <button id="photo-reset" type="button"></button>
+      <button id="photo-apply" type="button"></button>
     </div>
   </dialog>
   <dialog id="sponsor-editor" aria-labelledby="sponsor-title">
