@@ -209,7 +209,7 @@ function courtName(name) {
 function matchRoundName(round) {
   if (!round.startsWith('QR')) return copy[lang].rounds[round]
   const number = round.slice(2)
-  return lang === 'es' ? number + '° ronda' : 'R' + number
+  return lang === 'es' ? number + 'ª ronda' : 'R' + number
 }
 
 function description(court, date, printedDay) {
