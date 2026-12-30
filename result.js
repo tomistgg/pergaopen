@@ -280,8 +280,7 @@ async function makeResultPoster(match, photo) {
   ctx.fillStyle = colors.ink
   ctx.font = 'italic 700 34px "Roboto Condensed"'
   ctx.textBaseline = 'middle'
-  const country = venue.source.split('/').at(-5).toUpperCase()
-  const heading = venue.grades + ' ' + venue.city + ' (' + country + ') · ' + resultRound(match)
+  const heading = venue.grades + ' ' + venue.city + ' · ' + resultRound(match)
   ctx.fillText(heading.toUpperCase(), 62, 898, 840)
   const size = 94
   ctx.save()
