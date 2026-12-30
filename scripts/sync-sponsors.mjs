@@ -52,7 +52,7 @@ async function changed(catalog) {
 async function build(logos, catalog) {
   await mkdir('_site', { recursive: true })
   for (const file of ['index.html', 'style.css', 'app.js', 'draw-data.js', 'draw-posters.js',
-    'poster.js', 'order-editor.js', 'practice.js', 'schedule.js', 'sponsors.js', 'assets']) {
+    'poster.js', 'order-editor.js', 'practice.js', 'result.js', 'schedule.js', 'sponsors.js', 'assets']) {
     await cp(file, '_site/' + file, { recursive: true })
   }
   await mkdir(directory, { recursive: true })

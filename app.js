@@ -1,6 +1,10 @@
 ﻿const copy = {
   es: {
     brand: 'Marca', title: 'Orden de juego', dates: 'Día de juego', postType: 'Tipo de publicación',
+    resultTitle: 'Resultado', chooseMatch: 'Elegir partido', findMatch: 'Buscar por jugadora o ronda',
+    noMatches: 'No se encontraron partidos.', qualifying: 'Qualy', resultPending: 'Pendiente',
+    addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', photoError: 'No se pudo abrir la foto. Probá con un JPG o PNG.',
+    resultHelp: 'Tocá la fila inferior para elegir sponsors. Mantené presionada la imagen para guardarla.',
     drawTitle: 'Cuadros', round: 'Ronda', discipline: 'Modalidad', doubles: 'Dobles',
     drawRounds: { R32: 'Ronda de 32', R16: 'Octavos', QF: 'Cuartos', SF: 'Semifinales' },
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
@@ -36,6 +40,7 @@
     editHelp: 'Tocá un nombre o el día para editar. Mantené presionada la foto para guardarla.',
     sponsors: 'Sponsors', reset: 'Restablecer', apply: 'Aplicar', all: 'Todos', none: 'Ninguno',
     sponsorRows: {
+      result: 'Sponsors',
       top: 'Negro superior · Fila 1', header: 'Negro superior · Fila 2',
       upper: 'Verde superior', lower: 'Verde inferior',
       blueUpper: 'Azul superior', blueLower: 'Azul inferior',
@@ -55,6 +60,10 @@
   },
   en: {
     brand: 'Brand', title: 'Order of play', dates: 'Day of play', postType: 'Post type',
+    resultTitle: 'Result', chooseMatch: 'Choose a match', findMatch: 'Search by player or round',
+    noMatches: 'No matches found.', qualifying: 'Qualifying', resultPending: 'Pending',
+    addPhoto: 'Add photo', changePhoto: 'Change photo', photoError: 'Could not open this photo. Try a JPG or PNG.',
+    resultHelp: 'Tap the bottom row to choose sponsors. Press and hold the image to save it.',
     drawTitle: 'Draws', round: 'Round', discipline: 'Event', doubles: 'Doubles',
     drawRounds: { R32: 'Round of 32', R16: 'Round of 16', QF: 'Quarterfinals', SF: 'Semifinals' },
     fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
@@ -90,6 +99,7 @@
     editHelp: 'Tap a name or the day to edit. Press and hold the image to save it.',
     sponsors: 'Sponsors', reset: 'Reset', apply: 'Apply', all: 'All', none: 'None',
     sponsorRows: {
+      result: 'Sponsors',
       top: 'Top black · Row 1', header: 'Top black · Row 2',
       upper: 'Upper green', lower: 'Lower green',
       blueUpper: 'Upper blue', blueLower: 'Lower blue',
@@ -239,13 +249,14 @@ function setImageReset(button, card, change) {
 
 function showCoverRows(frame, card, selection, openSponsors) {
   frame.querySelectorAll('.cover-row').forEach(button => button.remove())
-  if (card.layout !== 'cover') return
-  for (const [key, [center, height]] of Object.entries(coverRows)) {
-    if (!selection[key].length) continue
+  if (card.layout !== 'cover' && card.layout !== 'result') return
+  const rows = card.layout === 'result' ? resultFooter : coverRows
+  for (const [key, [center, height]] of Object.entries(rows)) {
+    if (card.layout === 'cover' && !selection[key].length) continue
     const button = element('button', 'cover-row')
     button.type = 'button'
     button.dataset.row = key
-    button.title = copy[lang].sponsors + ' · ' + sponsorRowLabel(key)
+    button.title = key === 'result' ? copy[lang].sponsors : copy[lang].sponsors + ' · ' + sponsorRowLabel(key)
     button.setAttribute('aria-label', button.title)
     button.setAttribute('aria-haspopup', 'dialog')
     button.style.top = (center - height / 2) / 1350 * 100 + '%'
@@ -268,7 +279,7 @@ function showPreview(image, file, card, selection, change, openSponsors) {
   sponsors.hidden = card.layout === 'court'
   sponsors.textContent = copy[lang].sponsors
   sponsors.onclick = () => openSponsors()
-  const help = card.layout === 'court' ? 'editHelp' : card.layout === 'cover' ? 'coverHelp' : 'drawHelp'
+  const help = { court: 'editHelp', cover: 'coverHelp', result: 'resultHelp' }[card.layout] || 'drawHelp'
   byId('save-help').textContent = copy[lang][help]
   byId('close-preview').setAttribute('aria-label', copy[lang].close)
   if (!preview.open) preview.showModal()
@@ -348,7 +359,7 @@ function sponsorField(key, selected, refresh, thumbnails) {
   return field
 }
 
-async function editSponsors(card, selection, apply, initialRow = 'top') {
+async function editSponsors(card, selection, apply, initialRow = Object.keys(selection)[0]) {
   const labels = copy[lang]
   const dialog = byId('sponsor-editor')
   const fields = byId('sponsor-rows')
@@ -371,6 +382,7 @@ async function editSponsors(card, selection, apply, initialRow = 'top') {
   }
   if (hasLogos) {
     fields.replaceChildren(picker)
+    picker.hidden = rows.length === 1
     for (const key of rows) {
       const field = sponsorField(key, selection[key], refresh, thumbnails)
       const button = element('button', '', sponsorRowLabel(key))
@@ -458,6 +470,16 @@ function renderCard(card) {
     cardUrls.add(url)
     image.src = url
     preview.disabled = false
+    if (card.layout === 'result' && !frame.querySelector('.result-file')) {
+      addResultPhotoPicker(frame, actions, card, async () => {
+        section.inert = true
+        try {
+          display(await refreshImage())
+        } finally {
+          section.inert = false
+        }
+      })
+    }
     preview.onclick = () => showPreview(image, file, card, selection, change, openSponsors)
     showPlayerFields(frame, card, change)
     showCoverRows(frame, card, selection, openSponsors)
@@ -465,6 +487,12 @@ function renderCard(card) {
     if (showing) preview.onclick()
     saveLink(save, file, url)
     edit.disabled = false
+  }
+
+  async function refreshImage() {
+    const ctx = await card.createImage()
+    paintSponsors(ctx, card, selection)
+    return exportPoster(ctx)
   }
 
   async function change(field, value) {
@@ -475,9 +503,7 @@ function renderCard(card) {
     section.inert = true
     if (showing) byId('preview').inert = true
     try {
-      const ctx = await card.createImage()
-      paintSponsors(ctx, card, selection)
-      const blob = await exportPoster(ctx)
+      const blob = await refreshImage()
       image.alt = card.editor.describe()
       card.editor.save()
       display(blob)
@@ -596,6 +622,7 @@ function drawCards() {
   })
 }
 
+const results = createResultSelector(venue, params.get('match'), updateSelection)
 const renderPractice = createPractice(venue, draws, iso(latestSheet || defaultPracticeDay))
 
 function renderCards(cards, emptyMessage) {
@@ -611,6 +638,7 @@ function renderCards(cards, emptyMessage) {
   byId('court-choice').replaceChildren(...cards.map(card => new Option(card.title)))
   const deck = byId('courts')
   deck.classList.toggle('draws', isDraw)
+  deck.classList.toggle('result', type === 'result')
   for (const url of cardUrls) URL.revokeObjectURL(url)
   cardUrls.clear()
   deck.replaceChildren(...cards.map(renderCard))
@@ -675,9 +703,11 @@ function updateSelection() {
   const labels = copy[lang]
   const isDraw = type === 'draws'
   const isPractice = type === 'practice'
+  const isResult = type === 'result'
   postType.value = type
-  byId('official').hidden = isPractice
-  byId('dates').hidden = isDraw
+  byId('official').hidden = isPractice || isResult
+  byId('result-choice').hidden = !isResult
+  byId('dates').hidden = isDraw || isResult
   byId('rounds').hidden = !isDraw
   byId('discipline').hidden = !isDraw
   if (!sheetFor(day) && latestSheet) day = latestSheet
@@ -702,6 +732,7 @@ function updateSelection() {
   const pages = {
     order: { title: labels.title, empty: labels.missing, cards: orderCards, params: { date: iso(day) } },
     draws: { title: labels.drawTitle, empty: labels.noDraw, cards: drawCards, params: { round, discipline } },
+    result: { title: labels.resultTitle, empty: labels.noMatches, cards: results.cards, params: { match: results.number } },
     practice: { title: 'Practice', cards: () => [], params: { date: iso(practiceDay) } },
   }
   const page = pages[type]

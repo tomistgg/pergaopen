@@ -119,7 +119,7 @@ function pickerChoice(text, select) {
   return button
 }
 
-function showPicker(title, options, { searchable = false, day = false, action, apply } = {}) {
+function showPicker(title, options, { searchable = false, day = false, action, apply, searchLabel, emptyLabel } = {}) {
   const labels = copy[lang]
   const dialog = byId('order-picker')
   const choices = byId('picker-choices')
@@ -148,10 +148,10 @@ function showPicker(title, options, { searchable = false, day = false, action, a
   } : null
   search.hidden = !searchable
   search.value = ''
-  search.placeholder = labels.searchPlayer
-  search.setAttribute('aria-label', labels.searchPlayer)
+  search.placeholder = searchLabel || labels.searchPlayer
+  search.setAttribute('aria-label', search.placeholder)
   choices.classList.toggle('day-choices', day)
-  const empty = element('p', 'picker-empty', labels.noPlayers)
+  const empty = element('p', 'picker-empty', emptyLabel || labels.noPlayers)
   empty.hidden = true
   choices.replaceChildren(...options, empty)
   search.oninput = () => {

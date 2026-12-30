@@ -1,4 +1,4 @@
-const schedule = [
+﻿const schedule = [
   {
     "city": "Pune",
     "grades": "W35",
@@ -12,42 +12,42 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Kashish Bhatia","flag":"in","seed":5}],[{"name":"Aishwarya Jadhav","flag":"in"}]],"status":"RET"},
-              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Saily Prashantkumar Thakkar","flag":"in"}],[{"name":"POOJA INGALE","flag":"in","seed":11}]]},
-              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Akanksha Dileep Nitture","flag":"in","seed":3}],[{"name":"Sreemanya Reddy Anugonda","flag":"in"}]]},
-              {"timing":"before","time":"14:00","event":"WSQ","round":"QR1","teams":[[{"name":"Maria Mikhailova","flag":"ru","seed":7}],[{"name":"Garima Nitinkumar Kalugade","flag":"in"}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Kashish Bhatia","flag":"in","seed":5}],[{"name":"Aishwarya Jadhav","flag":"in"}]],"status":"RET","result":{"winner":1,"sets":[[4,1]]}},
+              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Saily Prashantkumar Thakkar","flag":"in"}],[{"name":"POOJA INGALE","flag":"in","seed":11}]],"result":{"winner":1,"sets":[[6,1],[6,4]]}},
+              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Akanksha Dileep Nitture","flag":"in","seed":3}],[{"name":"Sreemanya Reddy Anugonda","flag":"in"}]],"result":{"winner":0,"sets":[[3,6],[6,2],[10,8]]}},
+              {"timing":"before","time":"14:00","event":"WSQ","round":"QR1","teams":[[{"name":"Maria Mikhailova","flag":"ru","seed":7}],[{"name":"Garima Nitinkumar Kalugade","flag":"in"}]],"result":{"winner":0,"sets":[[6,4],[6,0]]}}
             ]
           },
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Anjali Rathi","flag":"in"}],[{"name":"Parthsarthi Arun Mundhe","flag":"in","seed":12}]]},
-              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Riya Sachdeva","flag":"in"}],[{"name":"Abhilasha Bista","flag":"np","seed":15}]],"status":"RET"},
-              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Bela Tamhankar","flag":"in"}],[{"name":"Soha Sadiq","flag":"in","seed":16}]]},
-              {"timing":"before","time":"14:00","event":"WSQ","round":"QR1","teams":[[{"name":"Sevil Yuldasheva","flag":"uz","seed":1}],[{"name":"Bhavika Gundecha","flag":"in"}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Anjali Rathi","flag":"in"}],[{"name":"Parthsarthi Arun Mundhe","flag":"in","seed":12}]],"result":{"winner":1,"sets":[[7,6,3],[3,6],[10,8]]}},
+              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Riya Sachdeva","flag":"in"}],[{"name":"Abhilasha Bista","flag":"np","seed":15}]],"status":"RET","result":{"winner":0,"sets":[[6,1],[0,1]]}},
+              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Bela Tamhankar","flag":"in"}],[{"name":"Soha Sadiq","flag":"in","seed":16}]],"result":{"winner":0,"sets":[[0,6],[7,5],[10,8]]}},
+              {"timing":"before","time":"14:00","event":"WSQ","round":"QR1","teams":[[{"name":"Sevil Yuldasheva","flag":"uz","seed":1}],[{"name":"Bhavika Gundecha","flag":"in"}]],"result":{"winner":0,"sets":[[6,0],[6,0]]}}
             ]
           },
           {
             "name": "Court 3",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Amodini Naik","flag":"in"}],[{"name":"Hiroko Kuwata","flag":"jp","seed":10}]]},
-              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Maiko Uchijima","flag":"jp","seed":4}],[{"name":"Sajhi Jain","flag":"in"}]]},
-              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Laxmisiri Dandu","flag":"in"}],[{"name":"Mu Jie Tzeng","flag":"tw","seed":13}]]},
-              {"timing":"before","time":"14:00","event":"WSQ","round":"QR1","teams":[[{"name":"CHEVIKA REDDY SAMA","flag":"in"}],[{"name":"Prathyusha Rachapudi","flag":"in","seed":9}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Amodini Naik","flag":"in"}],[{"name":"Hiroko Kuwata","flag":"jp","seed":10}]],"result":{"winner":1,"sets":[[3,6],[6,2],[10,5]]}},
+              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Maiko Uchijima","flag":"jp","seed":4}],[{"name":"Sajhi Jain","flag":"in"}]],"result":{"winner":0,"sets":[[6,2],[6,0]]}},
+              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Laxmisiri Dandu","flag":"in"}],[{"name":"Mu Jie Tzeng","flag":"tw","seed":13}]],"result":{"winner":1,"sets":[[3,6],[6,2],[10,1]]}},
+              {"timing":"before","time":"14:00","event":"WSQ","round":"QR1","teams":[[{"name":"CHEVIKA REDDY SAMA","flag":"in"}],[{"name":"Prathyusha Rachapudi","flag":"in","seed":9}]],"result":{"winner":1,"sets":[[3,6],[6,4],[13,11]]}}
             ]
           },
           {
             "name": "Court 4",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Mandegar Farzami","flag":"ir","seed":2}],[{"name":"Saumya Ronde","flag":"in"}]]},
-              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Jennifer Luikham","flag":"in","seed":6}],[{"name":"Danica Fernando","flag":"in"}]]},
-              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Yashaswini Panwar","flag":"in","seed":8}],[{"name":"Sameeksha Shroff","flag":"in"}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Mandegar Farzami","flag":"ir","seed":2}],[{"name":"Saumya Ronde","flag":"in"}]],"result":{"winner":0,"sets":[[6,3],[6,1]]}},
+              {"timing":"before","time":"11:00","event":"WSQ","round":"QR1","teams":[[{"name":"Jennifer Luikham","flag":"in","seed":6}],[{"name":"Danica Fernando","flag":"in"}]],"result":{"winner":0,"sets":[[1,6],[6,3],[10,5]]}},
+              {"timing":"before","time":"12:30","event":"WSQ","round":"QR1","teams":[[{"name":"Yashaswini Panwar","flag":"in","seed":8}],[{"name":"Sameeksha Shroff","flag":"in"}]],"result":{"winner":0,"sets":[[6,0],[6,0]]}}
             ]
           },
           {
             "name": "Court 5",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Hrdya Singh","flag":"in"}],[{"name":"Yuka Matsumoto","flag":"jp","seed":14}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR1","teams":[[{"name":"Hrdya Singh","flag":"in"}],[{"name":"Yuka Matsumoto","flag":"jp","seed":14}]],"result":{"winner":1,"sets":[[6,1],[6,0]]}}
             ]
           }
         ]
@@ -59,29 +59,29 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Mandegar Farzami","flag":"ir","seed":"2"}],[{"name":"Parthsarthi Aru Mundhe","fullName":"Parthsarthi Arun Mundhe","flag":"in","seed":"12","rank":1366}]]},
-              {"timing":"before","time":"11:00","event":"WSQ","round":"QR2","teams":[[{"name":"Jennifer Luikham","flag":"in","seed":"6","rank":1237}],[{"name":"Bela Tamhankar","flag":"in"}]]},
-              {"timing":"before","time":"12:30","event":"WSQ","round":"QR2","teams":[[{"name":"Yashaswini Panwar","flag":"in","seed":"8","rank":1263}],[{"name":"Prathyusha Rachapudi","flag":"in","seed":"9","rank":1275}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Mandegar Farzami","flag":"ir","seed":"2"}],[{"name":"Parthsarthi Aru Mundhe","fullName":"Parthsarthi Arun Mundhe","flag":"in","seed":"12","rank":1366}]],"result":{"winner":1,"sets":[[6,3],[6,4]]}},
+              {"timing":"before","time":"11:00","event":"WSQ","round":"QR2","teams":[[{"name":"Jennifer Luikham","flag":"in","seed":"6","rank":1237}],[{"name":"Bela Tamhankar","flag":"in"}]],"result":{"winner":0,"sets":[[3,6],[6,4],[10,4]]}},
+              {"timing":"before","time":"12:30","event":"WSQ","round":"QR2","teams":[[{"name":"Yashaswini Panwar","flag":"in","seed":"8","rank":1263}],[{"name":"Prathyusha Rachapudi","flag":"in","seed":"9","rank":1275}]],"result":{"winner":0,"sets":[[7,6,5],[7,6,2]]}}
             ]
           },
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Akanksha Nitture","fullName":"Akanksha Dileep Nitture","flag":"in","seed":"3","rank":1116}],[{"name":"Yuka Matsumoto","flag":"jp","seed":"14","rank":1337}]]},
-              {"timing":"before","time":"11:00","event":"WSQ","round":"QR2","teams":[[{"name":"Maria Mikhailova","flag":"ru","seed":"7","rank":1244}],[{"name":"Mu Jie Tzeng","flag":"tw","seed":"13","rank":1337}]]},
-              {"timing":"before","time":"12:30","event":"WSQ","round":"QR2","teams":[[{"name":"Sevil Yuldasheva","flag":"uz","seed":"1","rank":935}],[{"name":"Hiroko Kuwata","flag":"jp","seed":"10","rank":1314}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Akanksha Nitture","fullName":"Akanksha Dileep Nitture","flag":"in","seed":"3","rank":1116}],[{"name":"Yuka Matsumoto","flag":"jp","seed":"14","rank":1337}]],"result":{"winner":1,"sets":[[7,6,5],[6,3]]}},
+              {"timing":"before","time":"11:00","event":"WSQ","round":"QR2","teams":[[{"name":"Maria Mikhailova","flag":"ru","seed":"7","rank":1244}],[{"name":"Mu Jie Tzeng","flag":"tw","seed":"13","rank":1337}]],"result":{"winner":1,"sets":[[6,3],[6,4]]}},
+              {"timing":"before","time":"12:30","event":"WSQ","round":"QR2","teams":[[{"name":"Sevil Yuldasheva","flag":"uz","seed":"1","rank":935}],[{"name":"Hiroko Kuwata","flag":"jp","seed":"10","rank":1314}]],"result":{"winner":1,"sets":[[6,1],[6,0]]}}
             ]
           },
           {
             "name": "Court 3",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Aishwarya Jadhav","flag":"in","rank":1503}],[{"name":"Riya Sachdeva","flag":"in"}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Aishwarya Jadhav","flag":"in","rank":1503}],[{"name":"Riya Sachdeva","flag":"in"}]],"result":{"winner":0,"sets":[[6,4],[6,3]]}}
             ]
           },
           {
             "name": "Court 4",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Maiko Uchijima","flag":"jp","seed":"4","rank":1207}],[{"name":"Pooja Ingale","flag":"in","seed":"11","rank":1332}]]}
+              {"timing":"start","time":"09:30","event":"WSQ","round":"QR2","teams":[[{"name":"Maiko Uchijima","flag":"jp","seed":"4","rank":1207}],[{"name":"Pooja Ingale","flag":"in","seed":"11","rank":1332}]],"result":{"winner":0,"sets":[[6,1],[6,1]]}}
             ]
           }
         ]
@@ -93,32 +93,32 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Zeel Desai","flag":"in","rank":636}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]]},
-              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Polina Kuharenko","flag":"by","rank":875}]]},
-              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Elina Nepliy","flag":"ru","rank":277},{"name":"Sevil Yuldasheva","flag":"uz","rank":524}],[{"name":"Akanksha Dileep Nitture","flag":"in"},{"name":"Soha Sadiq","flag":"in","rank":694}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Zeel Desai","flag":"in","rank":636}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]],"result":{"winner":1,"sets":[[3,6],[6,3],[6,1]]}},
+              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Polina Kuharenko","flag":"by","rank":875}]],"result":{"winner":0,"sets":[[6,2],[7,5]]}},
+              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Elina Nepliy","flag":"ru","rank":277},{"name":"Sevil Yuldasheva","flag":"uz","rank":524}],[{"name":"Akanksha Dileep Nitture","flag":"in"},{"name":"Soha Sadiq","flag":"in","rank":694}]],"result":{"winner":0,"sets":[[6,7,6],[6,3],[10,4]]}}
             ]
           },
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Maiko Uchijima","flag":"jp","rank":1207}],[{"name":"Madhurima Sawant","flag":"in","rank":855}]]},
-              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Sonal Patil","flag":"in","rank":879}],[{"name":"Dalila Jakupovic","flag":"si","seed":4,"rank":402}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Maiko Uchijima","flag":"jp","rank":1207}],[{"name":"Madhurima Sawant","flag":"in","rank":855}]],"result":{"winner":0,"sets":[[7,5],[6,2]]}},
+              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Sonal Patil","flag":"in","rank":879}],[{"name":"Dalila Jakupovic","flag":"si","seed":4,"rank":402}]],"result":{"winner":1,"sets":[[6,2],[7,5]]}}
             ]
           },
           {
             "name": "Court 3",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Sandeepti Singh Rao","flag":"in","rank":1140}],[{"name":"Reina Goto","flag":"jp","rank":509}]]},
-              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Yuka Matsumoto","flag":"jp","rank":1337}],[{"name":"Aishwarya Jadhav","flag":"in","rank":1503}]]},
-              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Michika Ozeki","flag":"jp","rank":539},{"name":"Maiko Uchijima","flag":"jp","rank":991}],[{"name":"POOJA INGALE","flag":"in","rank":1490},{"name":"Parthsarthi Arun Mundhe","flag":"in"}]]},
-              {"timing":"rest","time":"15:30","event":"WD","round":"16","teams":[[{"name":"Gloria Reusch","flag":"de","rank":1425},{"name":"Ella Seidel","flag":"de","rank":532}],[{"name":"Vasanti Shinde","flag":"in","seed":3,"rank":371},{"name":"Ikumi Yamazaki","flag":"jp","seed":3,"rank":322}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Sandeepti Singh Rao","flag":"in","rank":1140}],[{"name":"Reina Goto","flag":"jp","rank":509}]],"result":{"winner":1,"sets":[[6,3],[6,4]]}},
+              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Yuka Matsumoto","flag":"jp","rank":1337}],[{"name":"Aishwarya Jadhav","flag":"in","rank":1503}]],"result":{"winner":0,"sets":[[6,3],[6,0]]}},
+              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Michika Ozeki","flag":"jp","rank":539},{"name":"Maiko Uchijima","flag":"jp","rank":991}],[{"name":"POOJA INGALE","flag":"in","rank":1490},{"name":"Parthsarthi Arun Mundhe","flag":"in"}]],"result":{"winner":0,"sets":[[6,3],[6,2]]}},
+              {"timing":"rest","time":"15:30","event":"WD","round":"16","teams":[[{"name":"Gloria Reusch","flag":"de","rank":1425},{"name":"Ella Seidel","flag":"de","rank":532}],[{"name":"Vasanti Shinde","flag":"in","seed":3,"rank":371},{"name":"Ikumi Yamazaki","flag":"jp","seed":3,"rank":322}]],"result":{"winner":0,"sets":[[4,6],[7,6,3],[10,7]]}}
             ]
           },
           {
             "name": "Court 4",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Kamilla Bartone","flag":"by","rank":852}],[{"name":"Sia Nulkar","flag":"in"}]]},
-              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Laxmisiri Dandu","flag":"in","rank":1587},{"name":"Ira Shah","flag":"in"}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Kamilla Bartone","flag":"by","rank":852}],[{"name":"Sia Nulkar","flag":"in"}]],"result":{"winner":0,"sets":[[6,0],[6,0]]}},
+              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Laxmisiri Dandu","flag":"in","rank":1587},{"name":"Ira Shah","flag":"in"}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]],"result":{"winner":1,"sets":[[6,1],[6,4]]}}
             ]
           }
         ]
@@ -130,34 +130,34 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Yashaswini Panwar","flag":"in","rank":1263}]]},
-              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Parthsarthi Arun Mundhe","flag":"in"}],[{"name":"Elina Nepliy","flag":"ru","seed":6,"rank":433}]]},
-              {"timing":"rest","time":"12:30","event":"WS","round":"32","teams":[[{"name":"Ikumi Yamazaki","flag":"jp","rank":659}],[{"name":"Jennifer Luikham","flag":"in","rank":1237}]]},
-              {"timing":"rest","time":"14:00","event":"WD","round":"16","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Riya Bhatia","flag":"in"},{"name":"Sahaja Yamalapalli","flag":"in","rank":302}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Yashaswini Panwar","flag":"in","rank":1263}]],"result":{"winner":0,"sets":[[6,1],[6,0]]}},
+              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Parthsarthi Arun Mundhe","flag":"in"}],[{"name":"Elina Nepliy","flag":"ru","seed":6,"rank":433}]],"result":{"winner":1,"sets":[[6,4],[6,2]]}},
+              {"timing":"rest","time":"12:30","event":"WS","round":"32","teams":[[{"name":"Ikumi Yamazaki","flag":"jp","rank":659}],[{"name":"Jennifer Luikham","flag":"in","rank":1237}]],"result":{"winner":0,"sets":[[6,2],[6,3]]}},
+              {"timing":"rest","time":"14:00","event":"WD","round":"16","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Riya Bhatia","flag":"in"},{"name":"Sahaja Yamalapalli","flag":"in","rank":302}]],"result":{"winner":0,"sets":[[6,2],[6,7,5],[10,4]]}}
             ]
           },
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Michika Ozeki","flag":"jp","rank":593}],[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in"}]]},
-              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Arina Arifullina","flag":"ru","rank":730}],[{"name":"Zuzanna Pawlikowska","flag":"pl","seed":2,"rank":330}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Michika Ozeki","flag":"jp","rank":593}],[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in"}]],"result":{"winner":1,"sets":[[6,3],[6,2]]}},
+              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Arina Arifullina","flag":"ru","rank":730}],[{"name":"Zuzanna Pawlikowska","flag":"pl","seed":2,"rank":330}]],"result":{"winner":0,"sets":[[6,4],[7,6,6]]}}
             ]
           },
           {
             "name": "Court 3",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Vaidehee Chaudhari","flag":"in","seed":3,"rank":397}],[{"name":"Hiroko Kuwata","flag":"jp","rank":1314}]]},
-              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}],[{"name":"Sevil Yuldasheva","flag":"uz","rank":935}]]},
-              {"timing":"before","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Kamilla Bartone","flag":"by","rank":583},{"name":"Victoria Milovanova","flag":"ru","rank":855}],[{"name":"Sonal Patil","flag":"in","rank":1207},{"name":"Bela Tamhankar","flag":"in","rank":1043}]]},
-              {"timing":"rest","time":"14:00","event":"WD","round":"16","teams":[[{"name":"Arina Arifullina","flag":"ru","rank":726},{"name":"Polina Kuharenko","flag":"by","rank":814}],[{"name":"Alyssa Reguer","flag":"fr","rank":544},{"name":"Franziska Sziedat","flag":"de","rank":663}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Vaidehee Chaudhari","flag":"in","seed":3,"rank":397}],[{"name":"Hiroko Kuwata","flag":"jp","rank":1314}]],"result":{"winner":0,"sets":[[7,5],[1,6],[6,2]]}},
+              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}],[{"name":"Sevil Yuldasheva","flag":"uz","rank":935}]],"result":{"winner":0,"sets":[[6,1],[6,1]]}},
+              {"timing":"before","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Kamilla Bartone","flag":"by","rank":583},{"name":"Victoria Milovanova","flag":"ru","rank":855}],[{"name":"Sonal Patil","flag":"in","rank":1207},{"name":"Bela Tamhankar","flag":"in","rank":1043}]],"result":{"winner":0,"sets":[[6,2],[6,4]]}},
+              {"timing":"rest","time":"14:00","event":"WD","round":"16","teams":[[{"name":"Arina Arifullina","flag":"ru","rank":726},{"name":"Polina Kuharenko","flag":"by","rank":814}],[{"name":"Alyssa Reguer","flag":"fr","rank":544},{"name":"Franziska Sziedat","flag":"de","rank":663}]],"result":{"winner":1,"sets":[[4,6],[7,5],[10,3]]}}
             ]
           },
           {
             "name": "Court 4",
             "matches": [
-              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Mu Jie Tzeng","flag":"tw","rank":1337}],[{"name":"Ekaterina Yashina","flag":"ru","rank":522}]]},
-              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Alyssa Reguer","flag":"fr","rank":700}],[{"name":"Zuzanna Bednarz","flag":"pl"}]]},
-              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in","seed":4},{"name":"Vaidehee Chaudhari","flag":"in","seed":4,"rank":389}],[{"name":"Zeel Desai","flag":"in","rank":501},{"name":"Madhurima Sawant","flag":"in","rank":559}]]}
+              {"timing":"start","time":"09:30","event":"WS","round":"32","teams":[[{"name":"Mu Jie Tzeng","flag":"tw","rank":1337}],[{"name":"Ekaterina Yashina","flag":"ru","rank":522}]],"result":{"winner":0,"sets":[[6,2],[6,4]]}},
+              {"timing":"before","time":"10:30","event":"WS","round":"32","teams":[[{"name":"Alyssa Reguer","flag":"fr","rank":700}],[{"name":"Zuzanna Bednarz","flag":"pl"}]],"result":{"winner":1,"sets":[[6,1],[3,6],[6,2]]}},
+              {"timing":"rest","time":"12:30","event":"WD","round":"16","teams":[[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in","seed":4},{"name":"Vaidehee Chaudhari","flag":"in","seed":4,"rank":389}],[{"name":"Zeel Desai","flag":"in","rank":501},{"name":"Madhurima Sawant","flag":"in","rank":559}]],"result":{"winner":0,"sets":[[6,0],[2,6],[17,15]]}}
             ]
           }
         ]
@@ -169,33 +169,33 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Kamilla Bartone","flag":"by","rank":852}]]},
-              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Yuka Matsumoto","flag":"jp","rank":1337}],[{"name":"Arina Arifullina","flag":"ru","rank":730}]]},
-              {"timing":"rest","time":"15:30","event":"WD","round":"QF","teams":[[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in","seed":4},{"name":"Vaidehee Chaudhari","flag":"in","seed":4,"rank":389}],[{"name":"Elina Nepliy","flag":"ru","rank":277},{"name":"Sevil Yuldasheva","flag":"uz","rank":524}]]}
+              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Kamilla Bartone","flag":"by","rank":852}]],"result":{"winner":0,"sets":[[6,1],[6,4]]}},
+              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Yuka Matsumoto","flag":"jp","rank":1337}],[{"name":"Arina Arifullina","flag":"ru","rank":730}]],"result":{"winner":1,"sets":[[6,2],[6,2]]}},
+              {"timing":"rest","time":"15:30","event":"WD","round":"QF","teams":[[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in","seed":4},{"name":"Vaidehee Chaudhari","flag":"in","seed":4,"rank":389}],[{"name":"Elina Nepliy","flag":"ru","rank":277},{"name":"Sevil Yuldasheva","flag":"uz","rank":524}]],"result":{"winner":0,"sets":[[3,6],[6,1],[10,7]]}}
             ]
           },
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in"}],[{"name":"Dalila Jakupovic","flag":"si","seed":4,"rank":402}]]},
-              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Vaidehee Chaudhari","flag":"in","seed":3,"rank":397}],[{"name":"Zuzanna Bednarz","flag":"pl"}]],"status":"RET"}
+              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in"}],[{"name":"Dalila Jakupovic","flag":"si","seed":4,"rank":402}]],"result":{"winner":0,"sets":[[6,1],[6,4]]}},
+              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Vaidehee Chaudhari","flag":"in","seed":3,"rank":397}],[{"name":"Zuzanna Bednarz","flag":"pl"}]],"status":"RET","result":{"winner":1,"sets":[[1,6],[6,2],[3,0]]}}
             ]
           },
           {
             "name": "Court 3",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Ikumi Yamazaki","flag":"jp","rank":659}]]},
-              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}],[{"name":"Mu Jie Tzeng","flag":"tw","rank":1337}]]},
-              {"timing":"rest","time":"12:30","event":"WD","round":"QF","teams":[[{"name":"Kamilla Bartone","flag":"by","rank":583},{"name":"Victoria Milovanova","flag":"ru","rank":855}],[{"name":"Gloria Reusch","flag":"de","rank":1425},{"name":"Ella Seidel","flag":"de","rank":532}]]},
-              {"timing":"rest","time":"15:30","event":"WD","round":"QF","teams":[[{"name":"Michika Ozeki","flag":"jp","rank":539},{"name":"Maiko Uchijima","flag":"jp","rank":991}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]]}
+              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Ikumi Yamazaki","flag":"jp","rank":659}]],"result":{"winner":0,"sets":[[6,4],[6,4]]}},
+              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}],[{"name":"Mu Jie Tzeng","flag":"tw","rank":1337}]],"result":{"winner":0,"sets":[[6,4],[6,3]]}},
+              {"timing":"rest","time":"12:30","event":"WD","round":"QF","teams":[[{"name":"Kamilla Bartone","flag":"by","rank":583},{"name":"Victoria Milovanova","flag":"ru","rank":855}],[{"name":"Gloria Reusch","flag":"de","rank":1425},{"name":"Ella Seidel","flag":"de","rank":532}]],"result":{"winner":1,"sets":[[6,4],[6,2]]}},
+              {"timing":"rest","time":"15:30","event":"WD","round":"QF","teams":[[{"name":"Michika Ozeki","flag":"jp","rank":539},{"name":"Maiko Uchijima","flag":"jp","rank":991}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]],"result":{"winner":1,"sets":[[4,6],[6,3],[10,8]]}}
             ]
           },
           {
             "name": "Court 4",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Maiko Uchijima","flag":"jp","rank":1207}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]]},
-              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Reina Goto","flag":"jp","rank":509}],[{"name":"Elina Nepliy","flag":"ru","seed":6,"rank":433}]]},
-              {"timing":"rest","time":"15:30","event":"WD","round":"QF","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Alyssa Reguer","flag":"fr","rank":544},{"name":"Franziska Sziedat","flag":"de","rank":663}]]}
+              {"timing":"start","time":"10:00","event":"WS","round":"16","teams":[[{"name":"Maiko Uchijima","flag":"jp","rank":1207}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]],"result":{"winner":1,"sets":[[6,2],[7,5]]}},
+              {"timing":"before","time":"11:00","event":"WS","round":"16","teams":[[{"name":"Reina Goto","flag":"jp","rank":509}],[{"name":"Elina Nepliy","flag":"ru","seed":6,"rank":433}]],"result":{"winner":0,"sets":[[6,1],[7,5]]}},
+              {"timing":"rest","time":"15:30","event":"WD","round":"QF","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Alyssa Reguer","flag":"fr","rank":544},{"name":"Franziska Sziedat","flag":"de","rank":663}]],"result":{"winner":0,"sets":[[6,1],[6,3]]}}
             ]
           }
         ]
@@ -207,22 +207,22 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"QF","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Reina Goto","flag":"jp","rank":509}]]},
-              {"timing":"before","time":"11:00","event":"WS","round":"QF","teams":[[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}],[{"name":"Arina Arifullina","flag":"ru","rank":730}]]},
-              {"timing":"before","time":"13:30","event":"WD","round":"SF","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in","seed":4},{"name":"Vaidehee Chaudhari","flag":"in","seed":4,"rank":389}]]}
+              {"timing":"start","time":"10:00","event":"WS","round":"QF","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Reina Goto","flag":"jp","rank":509}]],"result":{"winner":0,"sets":[[6,4],[6,2]]}},
+              {"timing":"before","time":"11:00","event":"WS","round":"QF","teams":[[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}],[{"name":"Arina Arifullina","flag":"ru","rank":730}]],"result":{"winner":0,"sets":[[4,6],[7,5],[6,4]]}},
+              {"timing":"before","time":"13:30","event":"WD","round":"SF","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in","seed":4},{"name":"Vaidehee Chaudhari","flag":"in","seed":4,"rank":389}]],"result":{"winner":0,"sets":[[6,3],[6,3]]}}
             ]
           },
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"QF","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in"}]]},
-              {"timing":"before","time":"11:00","event":"WS","round":"QF","teams":[[{"name":"Zuzanna Bednarz","flag":"pl"}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]]}
+              {"timing":"start","time":"10:00","event":"WS","round":"QF","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Shrivalli Rashmikaa Bhamidipaty","flag":"in"}]],"result":{"winner":0,"sets":[[7,6,5],[6,1]]}},
+              {"timing":"before","time":"11:00","event":"WS","round":"QF","teams":[[{"name":"Zuzanna Bednarz","flag":"pl"}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]],"result":{"winner":1,"sets":[[6,1],[6,3]]}}
             ]
           },
           {
             "name": "Court 3",
             "matches": [
-              {"timing":"before","time":"13:30","event":"WD","round":"SF","teams":[[{"name":"Gloria Reusch","flag":"de","rank":1425},{"name":"Ella Seidel","flag":"de","rank":532}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]]}
+              {"timing":"before","time":"13:30","event":"WD","round":"SF","teams":[[{"name":"Gloria Reusch","flag":"de","rank":1425},{"name":"Ella Seidel","flag":"de","rank":532}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]],"result":{"winner":1,"sets":[[6,2],[6,3]]}}
             ]
           }
         ]
@@ -234,14 +234,26 @@ const schedule = [
           {
             "name": "Court 1",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"SF","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]]}
+              {"timing":"start","time":"10:00","event":"WS","round":"SF","teams":[[{"name":"Ella Seidel","flag":"de","seed":1,"rank":231}],[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}]],"result":{"winner":1,"sets":[[6,7,5],[7,5],[7,6,4]]}}
             ]
           },
           {
             "name": "Court 2",
             "matches": [
-              {"timing":"start","time":"10:00","event":"WS","round":"SF","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}]]},
-              {"timing":"before","time":"12:30","event":"WD","round":"FR","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]]}
+              {"timing":"start","time":"10:00","event":"WS","round":"SF","teams":[[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}],[{"name":"Franziska Sziedat","flag":"de","seed":8,"rank":498}]],"result":{"winner":0,"sets":[[6,2],[6,0]]}},
+              {"timing":"before","time":"12:30","event":"WD","round":"FR","teams":[[{"name":"Dalila Jakupovic","flag":"si","seed":1,"rank":71},{"name":"Ekaterina Yashina","flag":"ru","seed":1,"rank":298}],[{"name":"Reina Goto","flag":"jp","seed":2,"rank":463},{"name":"Hiroko Kuwata","flag":"jp","seed":2,"rank":165}]],"result":{"winner":0,"sets":[[7,5],[6,4]]}}
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2026-12-27",
+        "pdf": "https://www.world.tennis/en/tournament/order-of-play/print/?tournamentid=1100205943&orderOfPlayDayId=2606320",
+        "courts": [
+          {
+            "name": "Court 2",
+            "matches": [
+              {"event":"WS","round":"FR","timing":"start","time":"10:00","teams":[[{"name":"Victoria Milovanova","flag":"ru","seed":7,"rank":421}],[{"name":"Sahaja Yamalapalli","flag":"in","seed":5,"rank":425}]],"result":{"winner":1,"sets":[[6,3],[2,6],[6,0]]}}
             ]
           }
         ]

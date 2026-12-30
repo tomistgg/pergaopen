@@ -65,7 +65,7 @@ const uploadedSponsors = new Map()
 const preferredNames = new Map(Object.values(sponsorChoices).flat().map(name => [name.toLowerCase(), name]))
 
 function sponsorNames(row) {
-  const preferred = defaultSponsors[row].filter(name => uploadedSponsors.has(name))
+  const preferred = (defaultSponsors[row] || []).filter(name => uploadedSponsors.has(name))
   const additions = [...uploadedSponsors.keys()].filter(name => !preferred.includes(name))
   additions.sort((a, b) => a.localeCompare(b, 'es'))
   return [...preferred, ...additions]
@@ -74,7 +74,7 @@ function sponsorNames(row) {
 function logoForRow(row, name) {
   if (brand === 'wtarg' && row === 'top' && name === 'Pergamino Open') return wtargLogo
   const logo = uploadedSponsors.get(name)
-  if (row !== 'upper' && row !== 'lower') return logo.black
+  if (row !== 'upper' && row !== 'lower' && row !== 'result') return logo.black
   return brand === 'wtarg' ? logo.blue : logo.green
 }
 
@@ -197,6 +197,10 @@ function sameSponsors(a, b) {
 function paintSponsors(ctx, card, selection) {
   const row = (key, y, h) => drawSponsorRow(ctx, key, selection[key], y, h)
   const { layout } = card
+  if (layout === 'result') {
+    row('result', ...resultFooter.result)
+    return
+  }
   const split = layout === 'left' || layout === 'right'
   const wtarg = brand === 'wtarg'
   if (wtarg && !selection.top.length && !selection.header.length) {
