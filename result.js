@@ -11,7 +11,7 @@ function resultTeams(match) {
 function resultRound(match) {
   const labels = copy[lang]
   const event = { WS: 'Singles', WD: labels.doubles, WSQ: labels.qualifying }[match.event]
-  const round = match.round.startsWith('QR') ? 'R' + match.round.slice(2) : labels.rounds[match.round]
+  const round = matchRoundName(match.round)
   return [event, round, match.status].filter(Boolean).join(' · ')
 }
 

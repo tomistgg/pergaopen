@@ -54,7 +54,7 @@
     events: {
       WS: 'Singles femenino', WD: 'Dobles femenino', WSQ: 'Qualy femenina',
     },
-    rounds: { '32': '1ª ronda', '16': 'Octavos', QF: 'Cuartos', SF: 'Semifinal', FR: 'Final' },
+    rounds: { '32': '1° ronda', '16': 'Octavos de final', QF: 'Cuartos de final', SF: 'Semifinal', FR: 'Final' },
     timing: {
       start: '', before: 'No antes de', rest: 'Tras descanso, no antes de',
       next: 'A continuación', restTba: 'Tras descanso, hora por confirmar',
@@ -206,12 +206,18 @@ function courtName(name) {
   return name.replace('Court', copy[lang].court)
 }
 
+function matchRoundName(round) {
+  if (!round.startsWith('QR')) return copy[lang].rounds[round]
+  const number = round.slice(2)
+  return lang === 'es' ? number + '° ronda' : 'R' + number
+}
+
 function description(court, date, printedDay) {
   const labels = copy[lang]
   const matches = court.matches.map(match => {
     const timing = [labels.timing[match.timing], match.time].filter(Boolean).join(' ')
     const teams = match.teams.map(team => team.map(player => player.name).join(' / '))
-    const round = match.round.startsWith('QR') ? 'R' + match.round.slice(2) : labels.rounds[match.round]
+    const round = matchRoundName(match.round)
     return [timing, labels.events[match.event], round, teams.join(' vs '), match.status].filter(Boolean).join(', ')
   })
   const label = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
