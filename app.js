@@ -44,8 +44,9 @@
     sponsorRows: {
       result: 'Sponsors',
       top: 'Negro superior · Fila 1', header: 'Negro superior · Fila 2',
-      upper: 'Verde superior', lower: 'Verde inferior',
-      blueUpper: 'Azul superior', blueLower: 'Azul inferior',
+      pergaopen: { upper: 'Verde superior', lower: 'Verde inferior' },
+      wtarg: { upper: 'Azul superior', lower: 'Azul inferior' },
+      palocuki: { upper: 'Violeta superior', lower: 'Violeta inferior' },
       footer: 'Negro inferior · Fila 1', bottom: 'Negro inferior · Fila 2',
     },
     save: 'Guardar imagen', close: 'Cerrar', loading: 'Preparando imagen…',
@@ -105,8 +106,9 @@
     sponsorRows: {
       result: 'Sponsors',
       top: 'Top black · Row 1', header: 'Top black · Row 2',
-      upper: 'Upper green', lower: 'Lower green',
-      blueUpper: 'Upper blue', blueLower: 'Lower blue',
+      pergaopen: { upper: 'Upper green', lower: 'Lower green' },
+      wtarg: { upper: 'Upper blue', lower: 'Lower blue' },
+      palocuki: { upper: 'Upper purple', lower: 'Lower purple' },
       footer: 'Bottom black · Row 1', bottom: 'Bottom black · Row 2',
     },
     save: 'Save image', close: 'Close', loading: 'Preparing image…',
@@ -161,8 +163,24 @@ const params = new URLSearchParams(location.search)
 let lang = params.get('lang') === 'en' ? 'en' : 'es'
 const brandPicker = byId('brand')
 const brandOptions = {
-  pergaopen: { title: 'Pergamino Open', logo: 'assets/pergamino-open.jpg' },
-  wtarg: { title: 'WTARG', logo: 'assets/wtarg-app-icon.png' },
+  pergaopen: {
+    title: 'Pergamino Open', logo: 'assets/pergamino-open.jpg',
+    colors: { ink: '#075332', accent: '#086232', line: '#65a27d', tint: '#c8e7d4', paper: '#f5f8f4' },
+  },
+  wtarg: {
+    title: 'WTARG', logo: 'assets/wtarg-app-icon.png', logoCrop: [40, 42, 240, 240],
+    colors: {
+      ink: '#0a3366', accent: '#245f91', line: '#75aadb', tint: '#c4ddf4',
+      paper: '#f8fafc', gradient: ['#eaf3fb', '#b9d8f4'],
+    },
+  },
+  palocuki: {
+    title: 'PaloCuki', logo: 'assets/palocuki.png',
+    colors: {
+      ink: '#3e016d', accent: '#60218b', line: '#a772cd', tint: '#e5d1f6',
+      paper: '#fcfaff', gradient: ['#f3ebfb', '#d7b8ee'],
+    },
+  },
 }
 let brand = params.get('brand')
 if (!brand) {
@@ -299,9 +317,7 @@ const sponsorSelections = new Map()
 
 function sponsorRowLabel(key) {
   const rows = copy[lang].sponsorRows
-  if (brand === 'wtarg' && key === 'upper') return rows.blueUpper
-  if (brand === 'wtarg' && key === 'lower') return rows.blueLower
-  return rows[key]
+  return rows[brand][key] ?? rows[key]
 }
 
 function readSponsorSelection(card) {
@@ -360,7 +376,7 @@ function sponsorField(key, selected, refresh, thumbnails) {
     if (!thumbnails.has(mark)) thumbnails.set(mark, mark.toDataURL())
     logo.src = thumbnails.get(mark)
     logo.alt = ''
-    const title = mark === wtargLogo ? brandOptions.wtarg.title : name
+    const title = mark === brandOptions[brand].badge ? brandOptions[brand].title : name
     label.append(checkbox, logo, element('span', '', title))
     options.append(label)
   }

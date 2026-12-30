@@ -55,6 +55,7 @@
 
 :root[data-brand="wtarg"] {
   --brand: #0a3366;
+  --masthead-hover: #134777;
   --accent: #245f91;
   --selected: #75aadb;
   --ink: #0f172a;
@@ -83,6 +84,37 @@
   --flag-outline: #0f172a1a;
 }
 
+:root[data-brand="palocuki"] {
+  --brand: #3e016d;
+  --masthead-hover: #54177e;
+  --accent: #60218b;
+  --selected: #d7b8ee;
+  --ink: #271338;
+  --muted: #685676;
+  --line: #e6dbed;
+  --paper: #fcfaff;
+  --focus: #7a39a4;
+  --border: #d7c8e2;
+  --border-strong: #ac90c1;
+  --border-selected: var(--selected);
+  --hover: #f3ebfb;
+  --surface-alt: #ede5f4;
+  --disabled: #f1ecf5;
+  --disabled-text: #796c84;
+  --hover-strong: var(--tint);
+  --tint: #eedff8;
+  --tint-strong: #e5d1f6;
+  --soft: var(--hover);
+  --soft-hover: var(--hover);
+  --stripe: var(--paper);
+  --shadow: #3e016d1a;
+  --shadow-soft: #3e016d12;
+  --shadow-deep: #3e016d24;
+  --backdrop: #200239d9;
+  --highlight: #d7b8ee24;
+  --flag-outline: #2713381a;
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body, p { margin: 0; }
@@ -105,12 +137,12 @@ a { text-decoration: none; }
 }
 #brand:hover { background: var(--hover); }
 #brand option { color: var(--ink); background: white; }
-[data-brand="wtarg"] .masthead { background: var(--brand); }
-[data-brand="wtarg"] :is(#brand, #tournament, .languages button:not([aria-pressed="true"])) { color: white; }
-[data-brand="wtarg"] :is(#tournament, .languages) { border-color: #ffffff40; }
-[data-brand="wtarg"] :is(#brand, .languages button):hover { background: #134777; }
-[data-brand="wtarg"] .languages button[aria-pressed="true"] { background: var(--selected); color: var(--brand); }
-[data-brand="wtarg"] .masthead :focus-visible { outline-color: var(--selected); }
+[data-brand]:not([data-brand="pergaopen"]) .masthead { background: var(--brand); }
+[data-brand]:not([data-brand="pergaopen"]) :is(#brand, #tournament, .languages button:not([aria-pressed="true"])) { color: white; }
+[data-brand]:not([data-brand="pergaopen"]) :is(#tournament, .languages) { border-color: #ffffff40; }
+[data-brand]:not([data-brand="pergaopen"]) :is(#brand, .languages button):hover { background: var(--masthead-hover); }
+[data-brand]:not([data-brand="pergaopen"]) .languages button[aria-pressed="true"] { background: var(--selected); color: var(--brand); }
+[data-brand]:not([data-brand="pergaopen"]) .masthead :focus-visible { outline-color: var(--selected); }
 #tournament {
   display: flex;
   align-items: center;

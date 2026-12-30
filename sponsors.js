@@ -72,10 +72,10 @@ function sponsorNames(row) {
 }
 
 function logoForRow(row, name) {
-  if (brand === 'wtarg' && row === 'top' && name === 'Pergamino Open') return wtargLogo
-  const logo = uploadedSponsors.get(name)
-  if (row !== 'upper' && row !== 'lower' && row !== 'result') return logo.black
-  return brand === 'wtarg' ? logo.blue : logo.green
+  const { badge, colors } = brandOptions[brand]
+  if (badge && row === 'top' && name === 'Pergamino Open') return badge
+  const colored = row === 'upper' || row === 'lower' || row === 'result'
+  return uploadedSponsors.get(name).print(colored ? colors.accent : '#090909')
 }
 
 function uploadedLogo(image) {
@@ -104,7 +104,9 @@ function uploadedLogo(image) {
   }
   if (left >= right || top >= bottom) return null
   ctx.putImageData(pixels, 0, 0)
+  const prints = new Map()
   function print(color) {
+    if (prints.has(color)) return prints.get(color)
     const mark = document.createElement('canvas')
     mark.width = right - left + 1
     mark.height = bottom - top + 1
@@ -113,9 +115,10 @@ function uploadedLogo(image) {
     ink.globalCompositeOperation = 'source-in'
     ink.fillStyle = color
     ink.fillRect(0, 0, mark.width, mark.height)
+    prints.set(color, mark)
     return mark
   }
-  return { black: print('#090909'), green: print('#086232'), blue: print('#245f91') }
+  return { print }
 }
 
 async function loadUploadedSponsors() {
@@ -142,30 +145,31 @@ async function loadUploadedSponsors() {
 }
 
 let logosReady
-let wtargLogo
+
+async function loadBrandBadge(key) {
+  const options = brandOptions[key]
+  const image = await loadImage(options.logo)
+  if (options.badge) return
+  const badge = document.createElement('canvas')
+  badge.width = badge.height = 240
+  const ctx = badge.getContext('2d')
+  ctx.imageSmoothingQuality = 'high'
+  drawBrandLogo(ctx, image, options.logoCrop, 0, 0, badge.width)
+  options.badge = badge
+}
 
 function loadSponsorLogos() {
   logosReady ??= loadUploadedSponsors().catch(() => {
     // When the catalog is unavailable, the player images can still be exported without sponsors.
   })
-  if (brand === 'wtarg') {
-    return Promise.all([logosReady, loadImage(brandOptions.wtarg.logo)]).then(([, logo]) => {
-      if (wtargLogo) return
-      // The app icon has a navy square around the circular badge.
-      wtargLogo = document.createElement('canvas')
-      wtargLogo.width = wtargLogo.height = 240
-      const ctx = wtargLogo.getContext('2d')
-      ctx.arc(120, 120, 120, 0, Math.PI * 2)
-      ctx.clip()
-      ctx.drawImage(logo, 40, 42, 240, 240, 0, 0, 240, 240)
-    })
-  }
-  return logosReady
+  if (brand === 'pergaopen') return logosReady
+  return Promise.all([logosReady, loadBrandBadge(brand)])
 }
 
 function drawSponsorRow(ctx, key, names, center, height) {
   const marks = names.map(name => logoForRow(key, name))
-  if (brand === 'wtarg' && key === 'top' && !marks.includes(wtargLogo)) marks.unshift(wtargLogo)
+  const { badge } = brandOptions[brand]
+  if (badge && key === 'top' && !marks.includes(badge)) marks.unshift(badge)
   if (!marks.length) return
   const sizes = marks.map(mark => Math.min(1, height / mark.height, 260 / mark.width))
   const content = marks.reduce((sum, mark, i) => sum + mark.width * sizes[i], 0)
@@ -202,13 +206,13 @@ function paintSponsors(ctx, card, selection) {
     return
   }
   const split = layout === 'left' || layout === 'right'
-  const wtarg = brand === 'wtarg'
-  if (wtarg && !selection.top.length && !selection.header.length) {
+  const { badge } = brandOptions[brand]
+  if (badge && !selection.top.length && !selection.header.length) {
     // The site emblem occupies the two empty header rows.
     const size = split ? 106 : 132
-    ctx.drawImage(wtargLogo, (1080 - size) / 2, 15, size, size)
+    ctx.drawImage(badge, (1080 - size) / 2, 15, size, size)
   } else {
-    if (split && !wtarg) {
+    if (split && !badge) {
       drawSponsorRow(ctx, 'top', selection.top.filter(name => name !== 'Pergamino Open'), 48, 47)
     } else {
       row('top', split ? 48 : layout === 'court' ? 60 : 72, split ? 47 : 55)
@@ -223,7 +227,7 @@ function paintSponsors(ctx, card, selection) {
   }
   if (split) {
     // The two carousel slides share one tournament emblem across their inside edges.
-    if (!wtarg && selection.top.includes('Pergamino Open')) {
+    if (!badge && selection.top.includes('Pergamino Open')) {
       const emblem = logoForRow('top', 'Pergamino Open')
       const [x, y, width, height] = card.emblem
       ctx.save()

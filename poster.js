@@ -11,6 +11,16 @@ function loadImage(source) {
   return artworkImages.get(source)
 }
 
+function drawBrandLogo(ctx, image, logoCrop, x, y, size) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
+  ctx.clip()
+  if (logoCrop) ctx.drawImage(image, ...logoCrop, x, y, size, size)
+  else ctx.drawImage(image, x, y, size, size)
+  ctx.restore()
+}
+
 function crop(ctx, image, x, y, width, height, left, top) {
   ctx.drawImage(image, x, y, width, height, left, top, width, height)
 }
@@ -67,11 +77,12 @@ function courtLayout(name) {
   return 3
 }
 
-function drawWtargPaper(ctx) {
+function drawBrandPaper(ctx) {
+  const { colors } = brandOptions[brand]
   const gradient = ctx.createLinearGradient(0, 0, 0, 1350)
-  gradient.addColorStop(0, '#f8fafc')
-  gradient.addColorStop(0.55, '#eaf3fb')
-  gradient.addColorStop(1, '#b9d8f4')
+  gradient.addColorStop(0, colors.paper)
+  gradient.addColorStop(0.55, colors.gradient[0])
+  gradient.addColorStop(1, colors.gradient[1])
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, 1080, 1350)
   // Faint court markings sit behind the match rows and sponsor artwork.
@@ -90,26 +101,26 @@ function drawWtargPaper(ctx) {
   ctx.lineTo(0, 195)
   ctx.stroke()
   ctx.restore()
-  ctx.fillStyle = '#75aadb'
+  ctx.fillStyle = colors.line
   ctx.fillRect(0, 0, 1080, 8)
-  ctx.fillStyle = '#0a3366'
+  ctx.fillStyle = colors.ink
   ctx.fillRect(0, 1342, 1080, 8)
 }
 
-function drawWtargHeading(ctx, title, subtitle, y) {
+function drawBrandHeading(ctx, title, subtitle, y) {
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#0a3366'
+  ctx.fillStyle = brandOptions[brand].colors.ink
   ctx.font = 'italic 900 96px Kanit'
   ctx.fillText(title, 540, y, 1000)
-  ctx.fillStyle = '#245f91'
+  ctx.fillStyle = brandOptions[brand].colors.accent
   ctx.font = 'italic 500 68px "Roboto Condensed"'
   ctx.fillText(subtitle, 540, y + 67, 960)
 }
 
 function drawPaper(ctx, paper, dayNumber, printedDay) {
-  if (brand === 'wtarg') {
-    drawWtargPaper(ctx)
-    drawWtargHeading(ctx, 'PROGRAMACIÓN', 'DÍA ' + printedDay, 244)
+  if (brandOptions[brand].colors.gradient) {
+    drawBrandPaper(ctx)
+    drawBrandHeading(ctx, 'PROGRAMACIÓN', 'DÍA ' + printedDay, 244)
     return
   }
   const header = 885 + (Math.min(dayNumber, 7) - 1) * 328
@@ -263,7 +274,8 @@ async function makePoster(court, dayNumber, printedDay = dayNumber) {
   const ctx = posterCanvas()
   const rows = rowPositions(court.matches.length, dayNumber)
   const layout = courtLayout(court.name)
-  const color = brand === 'wtarg' ? '#245f91' : dayNumber <= 2 ? '#3b6639' : '#096232'
+  const { colors } = brandOptions[brand]
+  const color = colors.gradient ? colors.accent : dayNumber <= 2 ? '#3b6639' : '#096232'
   drawPaper(ctx, art.paper, dayNumber, printedDay)
   court.matches.forEach((match, index) => {
     const { top, height } = rows[index]

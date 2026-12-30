@@ -27,7 +27,8 @@ function drawPlayerName(ctx, names, x, top, height, maxWidth, align) {
 // Each round uses the original cover and two halves of the Instagram bracket.
 // The artwork supplies headings and blank advancement slots. Sponsors come from Drive.
 function drawEntry(ctx, team, flags, x, y, width, height) {
-  const color = brand === 'wtarg' ? '#245f91' : '#066334'
+  const { colors } = brandOptions[brand]
+  const color = colors.gradient ? colors.accent : '#066334'
   const first = team[0].value
   const last = team.at(-1).value
   const flagWidth = Math.round(height * 1.6)
@@ -44,40 +45,41 @@ function drawEntry(ctx, team, flags, x, y, width, height) {
 
 // Extract the printed bracket before adding player flags. The light photographic
 // background belongs to Pergamino and the dark ink includes the advancement slots.
-function drawWtargBracket(ctx, image) {
+function drawBrandBracket(ctx, image) {
   ctx.drawImage(image, 0, 0)
   const pixels = ctx.getImageData(0, 0, 1080, 1350)
   const data = pixels.data
+  const [red, green, blue] = brandOptions[brand].colors.ink.slice(1).match(/../g).map(hex => parseInt(hex, 16))
   for (let i = 0; i < data.length; i += 4) {
     const ink = Math.max(0, (170 - data[i]) * 1.65)
-    data[i] = 10
-    data[i + 1] = 51
-    data[i + 2] = 102
+    data[i] = red
+    data[i + 1] = green
+    data[i + 2] = blue
     data[i + 3] = ink
   }
   ctx.putImageData(pixels, 0, 0)
   ctx.save()
   ctx.globalCompositeOperation = 'destination-over'
-  drawWtargPaper(ctx)
+  drawBrandPaper(ctx)
   ctx.restore()
 }
 
 async function makeDrawPoster(template, matches, roundName, event) {
   const ctx = posterCanvas()
-  if (brand === 'wtarg' && !template.rows) {
+  if (brandOptions[brand].colors.gradient && !template.rows) {
     await Promise.all([
       document.fonts.load('italic 900 96px Kanit'),
       document.fonts.load('italic 500 68px "Roboto Condensed"'),
       document.fonts.load('700 32px "DM Sans"'),
     ])
-    drawWtargPaper(ctx)
-    drawWtargHeading(ctx, roundName.toUpperCase(), event.toUpperCase(), 620)
+    drawBrandPaper(ctx)
+    drawBrandHeading(ctx, roundName.toUpperCase(), event.toUpperCase(), 620)
     ctx.font = '700 32px "DM Sans"'
     ctx.fillText(venue.city.toUpperCase() + ' · ' + venue.grades, 540, 738, 960)
     return ctx
   }
   const image = await loadImage(template.src)
-  if (brand === 'wtarg') drawWtargBracket(ctx, image)
+  if (brandOptions[brand].colors.gradient) drawBrandBracket(ctx, image)
   else ctx.drawImage(image, 0, 0)
   if (template.rows) {
     const [x, width, height, ...positions] = template.rows
@@ -91,9 +93,9 @@ async function makeDrawPoster(template, matches, roundName, event) {
 
 // Opening rounds use one full bracket, with the two halves facing inwards.
 function drawOpeningPaper(ctx, cover, doubles) {
-  if (brand === 'wtarg') drawWtargPaper(ctx)
+  if (brandOptions[brand].colors.gradient) drawBrandPaper(ctx)
   else drawOpeningBackground(ctx, cover)
-  ctx.fillStyle = brand === 'wtarg' ? '#0a3366' : '#090909'
+  ctx.fillStyle = brandOptions[brand].colors.gradient ? brandOptions[brand].colors.ink : '#090909'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   ctx.font = 'italic 700 33px "Roboto Condensed"'
@@ -120,7 +122,7 @@ function drawOpeningBackground(ctx, cover) {
 function drawBranches(ctx, edge, direction, centers) {
   let points = centers
   let x = edge
-  ctx.strokeStyle = brand === 'wtarg' ? '#0a3366' : '#075332'
+  ctx.strokeStyle = brandOptions[brand].colors.ink
   ctx.fillStyle = ctx.strokeStyle
   ctx.lineWidth = 2.5
   while (points.length > 1) {
@@ -153,10 +155,11 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
   const tag = team[0].original.tag
   const flagWidth = Math.round(row * 1.6)
   const nameInset = flagWidth + 4
-  const color = brand === 'wtarg' ? '#245f91' : '#087740'
+  const { colors } = brandOptions[brand]
+  const color = colors.gradient ? colors.accent : '#087740'
   const gradient = ctx.createLinearGradient(x + flagWidth, y, x + width, y)
   gradient.addColorStop(0, color)
-  gradient.addColorStop(1, brand === 'wtarg' ? '#0a3366' : '#075332')
+  gradient.addColorStop(1, colors.ink)
   ctx.fillStyle = gradient
   ctx.fillRect(x, y, width, height)
 
@@ -181,7 +184,7 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
 }
 
 async function makeOpeningDraw(matches) {
-  const cover = brand === 'wtarg' ? null : await loadImage(drawArt['R16-S'][0].src)
+  const cover = brandOptions[brand].colors.gradient ? null : await loadImage(drawArt['R16-S'][0].src)
   const flags = await playerFlags(matches.flat(2).map(field => field.value))
   await Promise.all([
     document.fonts.load('italic 500 41px "Roboto Condensed"'),

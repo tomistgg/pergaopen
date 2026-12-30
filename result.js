@@ -240,12 +240,9 @@ function drawResultTeam(ctx, team, flags, match, row, colors) {
 }
 
 async function makeResultPoster(match, photo) {
-  const wtarg = brand === 'wtarg'
-  const colors = wtarg
-    ? { ink: '#0a3366', line: '#75aadb', tint: '#c4ddf4', paper: '#f8fafc' }
-    : { ink: '#075332', line: '#65a27d', tint: '#c8e7d4', paper: '#f5f8f4' }
-  const [flags, logo] = await Promise.all([
-    playerFlags(match.teams.flat()), loadImage(brandOptions[brand].logo),
+  const { colors, logo, logoCrop } = brandOptions[brand]
+  const [flags, image] = await Promise.all([
+    playerFlags(match.teams.flat()), loadImage(logo),
     document.fonts.load('italic 800 54px "Roboto Condensed"'),
     document.fonts.load('italic 500 54px "Roboto Condensed"'),
   ])
@@ -282,14 +279,7 @@ async function makeResultPoster(match, photo) {
   ctx.textBaseline = 'middle'
   const heading = venue.grades + ' ' + venue.city + ' · ' + resultRound(match)
   ctx.fillText(heading.toUpperCase(), 62, 898, 840)
-  const size = 94
-  ctx.save()
-  ctx.beginPath()
-  ctx.arc(971, 898, size / 2, 0, Math.PI * 2)
-  ctx.clip()
-  if (wtarg) ctx.drawImage(logo, 40, 42, 240, 240, 924, 851, size, size)
-  else ctx.drawImage(logo, 924, 851, size, size)
-  ctx.restore()
+  drawBrandLogo(ctx, image, logoCrop, 924, 851, 94)
   resultTeams(match).forEach((team, row) => drawResultTeam(ctx, team, flags, match, row, colors))
   return ctx
 }
