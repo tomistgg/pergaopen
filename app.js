@@ -1,6 +1,11 @@
 ﻿const copy = {
   es: {
     brand: 'Marca', title: 'Orden de juego', dates: 'Día de juego', postType: 'Tipo de publicación',
+    tournament: 'Torneo', weeks: ['Esta semana', 'Próxima semana'], update: 'Actualizar',
+    updating: 'Actualizando…', loadingEvents: 'Cargando torneos…',
+    updateError: 'No se pudieron actualizar los datos del torneo.',
+    updatePartial: 'Algunos datos del torneo no se pudieron actualizar.',
+    updateEmpty: 'Todavía no hay cuadros ni horarios publicados para este torneo.',
     resultTitle: 'Resultado', chooseMatch: 'Elegir partido', findMatch: 'Buscar por jugadora o ronda',
     noMatches: 'No se encontraron partidos.', qualifying: 'Qualy', resultPending: 'Pendiente',
     addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', adjustPhoto: 'Ajustar foto',
@@ -11,10 +16,11 @@
     roadHelp: 'Tocá la parte superior derecha para elegir sponsors. Mantené presionada la imagen para guardarla.',
     roadBye: 'Libre', roadQualifier: 'Qualy',
     drawTitle: 'Cuadros', round: 'Ronda', discipline: 'Modalidad', doubles: 'Dobles',
-    drawRounds: { R32: 'Ronda de 32', R16: 'Octavos', QF: 'Cuartos', SF: 'Semifinales' },
+    drawRounds: { R128: 'Ronda de 128', R64: 'Ronda de 64', R32: 'Ronda de 32', R16: 'Octavos',
+      QF: 'Cuartos', SF: 'Semifinales' },
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
     slide: 'Imagen', prevSlide: 'Imagen anterior', nextSlide: 'Imagen siguiente',
-    noDraw: 'El cuadro está pendiente. Consultá el programa oficial de la ITF.',
+    noDraw: 'El cuadro está pendiente. Consultá el programa oficial.',
     readOnly: 'Solo lectura', editCode: 'Código', logout: 'Salir',
     editing: 'Edición activa', saving: 'Guardando…', saved: 'Guardado', loading: 'Cargando horarios…',
     invalidCode: 'Código incorrecto.', tooManyAttempts: 'Esperá un minuto antes de volver a intentar.',
@@ -33,7 +39,7 @@
     reduceGroup: n => n === 1 ? 'Quitá 1 persona' : 'Quitá ' + n + ' personas',
     official: 'Programa oficial',
     pending: 'Orden de juego pendiente',
-    missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial de la ITF.',
+    missing: 'El orden de juego de este día está pendiente. Consultá el programa oficial.',
     court: 'Cancha', center: 'Cancha central', unassigned: 'Cancha por confirmar',
     previous: 'Cancha anterior', next: 'Cancha siguiente',
     noSponsors: 'No hay logos disponibles.',
@@ -66,6 +72,11 @@
   },
   en: {
     brand: 'Brand', title: 'Order of play', dates: 'Day of play', postType: 'Post type',
+    tournament: 'Tournament', weeks: ['This week', 'Next week'], update: 'Update',
+    updating: 'Updating…', loadingEvents: 'Loading tournaments…',
+    updateError: 'Could not update this tournament.',
+    updatePartial: 'Some tournament data could not be updated.',
+    updateEmpty: 'Draws and times for this tournament are still pending.',
     resultTitle: 'Result', chooseMatch: 'Choose a match', findMatch: 'Search by player or round',
     noMatches: 'No matches found.', qualifying: 'Qualifying', resultPending: 'Pending',
     addPhoto: 'Add photo', changePhoto: 'Change photo', adjustPhoto: 'Adjust photo',
@@ -76,10 +87,11 @@
     roadHelp: 'Tap the top right to choose sponsors. Press and hold the image to save it.',
     roadBye: 'Bye', roadQualifier: 'Qualifier',
     drawTitle: 'Draws', round: 'Round', discipline: 'Event', doubles: 'Doubles',
-    drawRounds: { R32: 'Round of 32', R16: 'Round of 16', QF: 'Quarterfinals', SF: 'Semifinals' },
+    drawRounds: { R128: 'Round of 128', R64: 'Round of 64', R32: 'Round of 32', R16: 'Round of 16',
+      QF: 'Quarterfinals', SF: 'Semifinals' },
     fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
     slide: 'Image', prevSlide: 'Previous image', nextSlide: 'Next image',
-    noDraw: 'The draw is pending. Check the official ITF schedule.',
+    noDraw: 'The draw is pending. Check the official schedule.',
     readOnly: 'View only', editCode: 'Edit code', logout: 'Exit editing',
     editing: 'Editing enabled', saving: 'Saving…', saved: 'Saved', loading: 'Loading schedule…',
     invalidCode: 'Incorrect code.', tooManyAttempts: 'Wait a minute before trying again.',
@@ -98,7 +110,7 @@
     reduceGroup: n => n === 1 ? 'Remove 1 person' : 'Remove ' + n + ' people',
     official: 'Official schedule',
     pending: 'Order of play pending',
-    missing: 'This day’s order of play is pending. Check the official ITF schedule.',
+    missing: 'This day’s order of play is pending. Check the official schedule.',
     court: 'Court', center: 'Centre Court', unassigned: 'Court to be confirmed',
     previous: 'Previous court', next: 'Next court',
     noSponsors: 'No logos available.',
@@ -132,39 +144,15 @@
 }
 
 const byId = id => document.getElementById(id)
-// A tournament's category determines priority, with city name breaking ties.
-function weeklyTournament(events) {
-  const candidates = events.filter(item => item.grades.startsWith('W'))
-  const category = item => parseInt(item.grades.slice(1), 10)
-  candidates.sort((a, b) => category(b) - category(a) || a.city.localeCompare(b.city, 'en'))
-  const item = candidates[0]
-  return {
-    ...item,
-    grades: item.grades.split(' · ')[0],
-    days: item.days.map(sheet => ({
-      ...sheet,
-      courts: sheet.courts.map(court => ({
-        ...court,
-        matches: court.matches.filter(match => match.event.startsWith('W')),
-      })).filter(court => court.matches.length),
-    })),
-  }
-}
+const rounds = ['R128', 'R64', 'R32', 'R16', 'QF', 'SF', 'FR', 'QR1', 'QR2', 'QR3']
+const tournamentPicker = byId('tournament-choice')
+const updateButton = byId('update-tournament')
+const tournamentStates = new Map()
+let calendar = []
+let venue, draws, roster, week, practiceDays, results, roads, renderPractice
+let day, practiceDay, latestSheet, round
+let cooldownTimer
 
-const venue = weeklyTournament(schedule)
-const rounds = ['R32', 'R16', 'QF', 'SF']
-const draws = drawData[venue.source.split('/').at(-3)] || {}
-const roster = tournamentPlayers(venue, draws)
-const start = new Date(venue.days[0].date)
-const week = Array.from({ length: 8 }, (_, offset) => new Date(Date.UTC(
-  start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset,
-)))
-const monday = week.find(date => date.getUTCDay() === 1)
-const practiceDays = Array.from({ length: 9 }, (_, index) => new Date(Date.UTC(
-  monday.getUTCFullYear(), monday.getUTCMonth(), monday.getUTCDate() - 2 + index,
-)))
-const iso = date => date.toISOString().slice(0, 10)
-const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
 const params = new URLSearchParams(location.search)
 let lang = params.get('lang') === 'en' ? 'en' : 'es'
 const brandPicker = byId('brand')
@@ -200,13 +188,7 @@ if (!Object.hasOwn(brandOptions, brand)) brand = 'pergaopen'
 const postType = byId('post-type')
 postType.value = params.get('type')
 let type = postType.value || 'order'
-let discipline = params.get('discipline') === 'D' ? 'D' : 'S'
-let round = rounds.includes(params.get('round')) ? params.get('round') : rounds.findLast(key => draws[key]?.[discipline])
-let day = week.find(date => iso(date) === params.get('date')) ||
-  week.find(date => iso(date) === today) || week.at(-1)
-const latestSheet = week.filter(sheetFor).at(-1)
-const defaultPracticeDay = practiceDays.find(date => iso(date) === today) || latestSheet || practiceDays.at(-1)
-let practiceDay = practiceDays.find(date => iso(date) === params.get('date')) || defaultPracticeDay
+let discipline = ['D', 'Q'].includes(params.get('discipline')) ? params.get('discipline') : 'S'
 let courtIndex = 0
 
 function element(tag, className, text) {
@@ -231,7 +213,7 @@ function courtName(name) {
 }
 
 function matchRoundName(round) {
-  if (!round.startsWith('QR')) return copy[lang].rounds[round]
+  if (!round.startsWith('QR')) return copy[lang].rounds[round] || copy[lang].drawRounds['R' + round] || round
   const number = round.slice(2)
   return lang === 'es' ? number + 'ª ronda' : 'R' + number
 }
@@ -619,23 +601,33 @@ function describePairing(match) {
 function drawCards() {
   const labels = copy[lang]
   const matches = draws[round]?.[discipline]
-  byId('official').href = venue.source.replace('order-of-play/', 'draws-and-results/')
+  const pdf = { S: 'MDS', D: 'MDD', Q: 'QS' }[discipline]
+  byId('official').href = venue.id ? venue.drawSource.replace('MDS.pdf', pdf + '.pdf') : venue.drawSource
   if (!matches) return []
-  const event = discipline === 'S' ? 'Singles' : labels.doubles
-  const roundName = labels.drawRounds[round]
+  const event = { S: 'Singles', D: labels.doubles, Q: labels.qualifying }[discipline]
+  const roundName = drawRoundName(round)
   const heading = [venue.city, event, roundName].join(' · ')
   const filename = [brand, venue.city, round, discipline].join('-').toLowerCase()
-  const templates = drawArt[round + '-' + discipline]
+  const pairings = discipline === 'Q' || (discipline === 'D' && venue.scheduledDoubles)
+  const templates = pairings ? null : drawArt[round + '-' + discipline]
   const key = ['pergaopen', venue.source, round, discipline].join('/')
   if (!templates) {
-    const card = {
-      title: labels.fullDraw, filename: filename + '.png',
-      key, layout: 'opening', sponsors: drawSponsors('opening'),
-    }
-    card.editor = drawEditor(card, matches, null, heading)
-    card.createImage = card.editor.createImage
-    card.alt = card.editor.describe()
-    return [card]
+    const limit = discipline === 'D' ? 8 : 16
+    const count = Math.ceil(matches.length / limit)
+    return Array.from({ length: count }, (_, index) => {
+      const title = count === 1 ? labels.fullDraw : labels.slide + ' ' + (index + 1) + '/' + count
+      const suffix = count === 1 ? '' : '-' + (index + 1)
+      const card = {
+        title, filename: filename + suffix + '.png', key: key + suffix,
+        layout: 'opening', sponsors: drawSponsors('opening'),
+        drawTitle: event + ' · ' + roundName + (count > 1 ? ' · ' + (index + 1) + '/' + count : ''),
+        pairings, doubles: discipline === 'D',
+      }
+      card.editor = drawEditor(card, matches.slice(index * limit, (index + 1) * limit), null, heading)
+      card.createImage = card.editor.createImage
+      card.alt = card.editor.describe()
+      return card
+    })
   }
   const half = matches.length / 2
   const pages = [[], matches.slice(0, half), matches.slice(half)]
@@ -658,10 +650,6 @@ function drawCards() {
   })
 }
 
-const results = createResultSelector(venue, params.get('match'), updateSelection)
-const roads = createRoadSelector(venue, draws, params.get('player'), updateSelection)
-const renderPractice = createPractice(venue, draws, iso(latestSheet || defaultPracticeDay))
-
 function renderCards(cards, emptyMessage) {
   const labels = copy[lang]
   const isDraw = type === 'draws'
@@ -682,6 +670,170 @@ function renderCards(cards, emptyMessage) {
   if (cards.length) selectCourt(courtIndex)
 }
 
+function localTournament() {
+  const item = schedule[0]
+  const key = item.source.split('/').at(-3)
+  const event = { ...item, key, year: Number(key.split('-')[3]), week: 0,
+    start: item.days[0].date, end: item.days.at(-1).date,
+    drawSource: item.source.replace('order-of-play/', 'draws-and-results/') }
+  const matches = item.days.flatMap(day => day.courts.flatMap(court => court.matches))
+  tournamentStates.set(key, { data: { days: item.days, matches, draws: drawData[key] || {} } })
+  return event
+}
+
+function renderTournamentPicker() {
+  const labels = copy[lang]
+  const flag = byId('tournament-flag')
+  tournamentPicker.setAttribute('aria-label', labels.tournament)
+  tournamentPicker.disabled = calendar.length < 2
+  tournamentPicker.replaceChildren()
+  labels.weeks.forEach((label, index) => {
+    const group = element('optgroup')
+    group.label = label
+    for (const event of calendar.filter(item => item.week === index)) {
+      group.append(new Option(event.city + ' · ' + event.grades, event.key))
+    }
+    if (group.children.length) tournamentPicker.append(group)
+  })
+  if (venue) {
+    tournamentPicker.value = venue.key
+    flag.hidden = !venue.flag
+    if (venue.flag) flag.src = countryImage(venue.flag)
+  }
+  renderUpdateButton()
+}
+
+function renderUpdateButton() {
+  clearTimeout(cooldownTimer)
+  const labels = copy[lang]
+  const state = tournamentStates.get(venue?.key)
+  const status = byId('tournament-status')
+  const remaining = Math.ceil(((state?.until || 0) - Date.now()) / 1000)
+  updateButton.disabled = !venue || state?.loading || remaining > 0
+  updateButton.textContent = labels.update + (remaining > 0 ? ' · ' + remaining + ' s' : '')
+  const message = !venue ? 'loadingEvents' : state?.loading ? 'updating' : state?.message
+  status.hidden = !message
+  const text = labels[message] || ''
+  if (status.textContent !== text) status.textContent = text
+  if (remaining > 0) cooldownTimer = setTimeout(renderUpdateButton, 1000)
+}
+
+function currentSelection() {
+  return { day: iso(day), practiceDay: iso(practiceDay), round, discipline, match: results.selected, player: roads.player }
+}
+
+function applyTournament(event, data) {
+  const changed = venue?.key !== event.key
+  const initial = !venue
+  const state = tournamentStates.get(event.key)
+  if (changed && venue) {
+    const previous = tournamentStates.get(venue.key)
+    if (previous.data) previous.selection = currentSelection()
+    renderPractice(null)
+    courtIndex = 0
+  }
+  if (initial) {
+    state.selection = { day: params.get('date'), practiceDay: params.get('date'), round: params.get('round'),
+      match: params.get('match'), player: params.get('player') }
+  }
+  const selection = changed || !results.selected && !roads.player && !round
+    ? state.selection || {} : currentSelection()
+
+  venue = { ...event, days: data.days, matches: data.matches, scheduledDoubles: data.scheduledDoubles }
+  draws = data.draws
+  roster = tournamentPlayers(venue, draws)
+  week = tournamentDates(venue, venue.days)
+  latestSheet = week.filter(sheetFor).at(-1)
+  day = week.find(date => iso(date) === selection.day) || week.find(date => iso(date) === today) ||
+    latestSheet || week[0]
+  const monday = mondayOf(addDays(venue.start, 1))
+  practiceDays = Array.from({ length: 9 }, (_, i) => new Date(addDays(monday, i - 2)))
+  practiceDay = practiceDays.find(date => iso(date) === selection.practiceDay) ||
+    practiceDays.find(date => iso(date) === today) || latestSheet || practiceDays.at(-1)
+  round = selection.round
+  discipline = selection.discipline || discipline
+  results = createResultSelector(venue, selection.match, updateSelection)
+  roads = createRoadSelector(venue, draws, selection.player, updateSelection)
+  if (changed) renderPractice = createPractice(venue, draws, iso(latestSheet || practiceDay))
+  else renderPractice.update(venue, draws)
+  render()
+}
+
+async function selectTournament(event, refresh = false) {
+  const key = event.key
+  const storageKey = 'pergaopen/update/' + key
+  const state = tournamentStates.get(key) || {}
+  tournamentStates.set(key, state)
+  try {
+    state.until = Math.max(state.until || 0, Number(localStorage.getItem(storageKey)) || 0)
+  } catch {
+    // The timer still runs in this tab when browser storage is unavailable.
+  }
+  if (refresh && (state.loading || Date.now() < state.until)) return
+  if (refresh) {
+    state.until = Date.now() + 60000
+    try {
+      localStorage.setItem(storageKey, String(state.until))
+    } catch {
+      // The in-memory deadline also covers switches between tournaments.
+    }
+  }
+  if (!refresh && state.data) {
+    applyTournament(event, state.data)
+    return
+  }
+  const saved = bundledData.feeds[key]
+  if (!state.data && saved) state.data = { feeds: saved, ...tournamentData(event, saved) }
+  if (!refresh && localPreview()) {
+    applyTournament(event, state.data || { days: [], draws: {}, matches: [] })
+    return
+  }
+  if (state.loading) {
+    applyTournament(event, { days: [], draws: {}, matches: [] })
+    return
+  }
+  state.loading = true
+  if (!refresh) applyTournament(event, state.data || { days: [], draws: {}, matches: [] })
+  else renderUpdateButton()
+  try {
+    const data = await loadTournament(event, state.data?.feeds)
+    if (data.failed && !data.matches.length && refresh) {
+      state.message = 'updateError'
+    } else {
+      state.data = data
+      state.message = data.failed && refresh ? 'updatePartial' : data.matches.length ? '' : 'updateEmpty'
+    }
+  } catch {
+    if (refresh) state.message = 'updateError'
+  } finally {
+    state.loading = false
+    if (venue.key === key) {
+      if (state.data) applyTournament(event, state.data)
+      else renderUpdateButton()
+    }
+  }
+}
+
+async function initializeTournaments() {
+  try {
+    calendar = await loadCalendar(today)
+  } catch {
+    calendar = []
+  }
+  if (!calendar.length) calendar = [localTournament()]
+  const event = calendar.find(item => item.key === params.get('tournament')) ||
+    calendar.find(item => item.week === 0 && item.id !== 2084) || calendar[0]
+  selectTournament(event)
+}
+
+tournamentPicker.onchange = () => selectTournament(calendar.find(event => event.key === tournamentPicker.value))
+updateButton.onclick = () => selectTournament(calendar.find(event => event.key === venue.key), true)
+window.addEventListener('storage', event => {
+  if (event.key !== 'pergaopen/update/' + venue?.key) return
+  tournamentStates.get(venue.key).until = Number(event.newValue) || 0
+  renderUpdateButton()
+})
+
 function render() {
   const labels = copy[lang]
   document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en-GB'
@@ -690,14 +842,15 @@ function render() {
   const roadOption = postType.querySelector('option[value="road"]')
   roadOption.textContent = labels.roadTitle
   roadOption.lang = lang
-  byId('tournament-flag').src = posterArt.flags[venue.flag] || 'assets/flags/' + venue.flag + '.png'
-  byId('tournament').querySelector('span').textContent = venue.city + ' · ' + venue.grades
   byId('discipline').setAttribute('aria-label', labels.discipline)
-  byId('discipline').lastElementChild.textContent = labels.doubles
+  byId('discipline').querySelector('[data-discipline="D"]').textContent = labels.doubles
+  byId('discipline').querySelector('[data-discipline="Q"]').textContent = labels.qualifying
 
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', button.dataset.lang === lang)
   }
+  renderTournamentPicker()
+  if (!venue) return
   renderDates()
   byId('rounds').setAttribute('aria-label', labels.round)
   renderRounds()
@@ -724,11 +877,22 @@ function renderDates() {
   }))
 }
 
+function drawRoundName(key) {
+  return copy[lang].drawRounds[key] || (key.startsWith('QR') ? matchRoundName(key) :
+    key === 'FR' ? copy[lang].rounds.FR : key)
+}
+
 function renderRounds() {
+  if (!rounds.some(key => draws[key]?.[discipline])) {
+    discipline = ['S', 'D', 'Q'].find(mode => rounds.some(key => draws[key]?.[mode])) || discipline
+  }
   const available = rounds.filter(key => draws[key]?.[discipline])
-  if (!available.includes(round)) round = available[0]
+  if (!available.includes(round)) {
+    round = available.findLast(key => draws[key][discipline].every(pair =>
+      pair.every(team => team[0].name !== 'TBD'))) || available[0]
+  }
   byId('rounds').replaceChildren(...available.map(key => {
-    const button = element('button', '', copy[lang].drawRounds[key])
+    const button = element('button', '', drawRoundName(key))
     button.dataset.round = key
     button.onclick = () => {
       round = key
@@ -740,6 +904,7 @@ function renderRounds() {
 }
 
 function updateSelection() {
+  if (!venue) return
   const labels = copy[lang]
   const isDraw = type === 'draws'
   const isPractice = type === 'practice'
@@ -750,7 +915,7 @@ function updateSelection() {
   byId('result-choice').hidden = !isResult
   byId('road-choice').hidden = !isRoad
   byId('dates').hidden = isDraw || isResult || isRoad
-  byId('rounds').hidden = !isDraw
+  byId('rounds').hidden = !isDraw || !round
   byId('discipline').hidden = !isDraw
   if (!sheetFor(day) && latestSheet) day = latestSheet
   const dates = isPractice ? practiceDays : week
@@ -760,6 +925,7 @@ function updateSelection() {
   }
   for (const button of byId('discipline').children) {
     button.disabled = !rounds.some(key => draws[key]?.[button.dataset.discipline])
+    button.hidden = button.dataset.discipline === 'Q' && button.disabled
     button.setAttribute('aria-pressed', button.dataset.discipline === discipline)
   }
   Array.from(byId('dates').children).forEach((button, index) => {
@@ -773,7 +939,8 @@ function updateSelection() {
   })
   const pages = {
     order: { title: labels.title, empty: labels.missing, cards: orderCards, params: { date: iso(day) } },
-    draws: { title: labels.drawTitle, empty: labels.noDraw, cards: drawCards, params: { round, discipline } },
+    draws: { title: labels.drawTitle, empty: labels.noDraw, cards: drawCards,
+      params: round ? { round, discipline } : { discipline } },
     result: { title: labels.resultTitle, empty: labels.noMatches, cards: results.cards, params: { match: results.number } },
     road: { title: labels.roadTitle, empty: labels.noDraw, cards: roads.cards, params: { player: roads.player } },
     practice: { title: 'Practice', cards: () => [], params: { date: iso(practiceDay) } },
@@ -781,7 +948,7 @@ function updateSelection() {
   const page = pages[type]
   document.title = page.title + ' · ' + brandOptions[brand].title
   document.querySelector('main').setAttribute('aria-label', page.title)
-  const query = new URLSearchParams({ type, ...page.params, lang, brand })
+  const query = new URLSearchParams({ type, tournament: venue.key, ...page.params, lang, brand })
   if (location.protocol !== 'file:') history.replaceState(null, '', '?' + query)
   renderCards(page.cards(), page.empty)
   renderPractice(isPractice ? iso(practiceDay) : null)
@@ -846,3 +1013,4 @@ byId('next').onclick = () => selectCourt(courtIndex + 1)
 byId('court-choice').onchange = event => selectCourt(event.target.selectedIndex)
 applyBrand()
 render()
+initializeTournaments()

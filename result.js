@@ -24,10 +24,13 @@ function resultScore(match, player = match.result?.winner) {
 }
 
 function createResultSelector(venue, selected, update) {
-  const matches = venue.days.flatMap(day => day.courts.flatMap(court => court.matches))
+  const matches = venue.matches
   const selector = byId('result-choice')
-  let number = Number(selected)
-  if (!Number.isInteger(number) || number < 1 || number > matches.length) number = matches.length
+  const keys = matches.map(match => match.key || drawMatchKey(match))
+  let number = keys.indexOf(selected) + 1 || Number(selected)
+  if (!Number.isInteger(number) || number < 1 || number > matches.length) {
+    number = matches.findLastIndex(match => match.result) + 1 || matches.length
+  }
 
   function choose() {
     const labels = copy[lang]
@@ -50,19 +53,24 @@ function createResultSelector(venue, selected, update) {
   selector.onclick = choose
   return {
     get number() { return number },
+    get selected() { return keys[number - 1] },
     cards() {
       const match = matches[number - 1]
       selector.disabled = !match
-      if (!match) return []
+      if (!match) {
+        selector.hidden = true
+        return []
+      }
       const title = describePairing(resultTeams(match))
       selector.textContent = title
       selector.setAttribute('aria-label', copy[lang].chooseMatch + ' · ' + title)
+      const photoKey = venue.key + '/result/' + keys[number - 1]
       return [{
-        title, photo: { key: match, frame: resultPhoto }, layout: 'result', sponsors: { result: [] },
+        title, photo: { key: photoKey, frame: resultPhoto }, layout: 'result', sponsors: { result: [] },
         key: ['pergaopen', venue.source, 'result'].join('/'),
         filename: [brand, venue.city, 'result', number].join('-').toLowerCase().replaceAll(' ', '-') + '.png',
         alt: [venue.city, resultRound(match), title, resultScore(match)].join(' · '),
-        createImage: () => makeResultPoster(match, posterPhotos.get(match)),
+        createImage: () => makeResultPoster(match, posterPhotos.get(photoKey)),
       }]
     },
   }

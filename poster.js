@@ -248,15 +248,20 @@ function drawCourtName(ctx, art, name, layout, top, scale) {
   ctx.fillText(text, 1051, top - 7 * scale, 350)
 }
 
+function countryImage(code) {
+  if (!/^[a-z]{2}$/.test(code)) return ''
+  return posterArt.flags[code] || 'https://purecatamphetamine.github.io/country-flag-icons/3x2/' + code.toUpperCase() + '.svg'
+}
+
 function flagSource(code) {
   // Pergamino uses a plain white flag for players competing without a national flag.
-  if (code === 'ru' || code === 'by' || !Object.hasOwn(posterArt.flags, code)) return ''
-  return posterArt.flags[code]
+  if (code === 'ru' || code === 'by') return ''
+  return countryImage(code)
 }
 
 async function playerFlags(players, source = flagSource) {
   const codes = new Set(players.map(player => player.flag).filter(source))
-  return new Map(await Promise.all([...codes].map(async code => [code, await loadImage(source(code))])))
+  return new Map(await Promise.all([...codes].map(async code => [code, await loadImage(source(code)).catch(() => null)])))
 }
 
 function posterCanvas() {

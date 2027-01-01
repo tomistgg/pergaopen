@@ -1,4 +1,6 @@
-﻿const site = 'https://tomistgg.github.io'
+﻿import { wtaOrderOfPlay } from './wta.mjs'
+
+const site = 'https://tomistgg.github.io'
 const encode = value => new TextEncoder().encode(value)
 const sessionLifetime = 8 * 60 * 60 * 1000
 const maxBody = 128 * 1024
@@ -82,6 +84,15 @@ export default {
     const { pathname } = new URL(request.url)
     if (request.method === 'OPTIONS') return response(204)
     if (pathname === '/unlock' && request.method === 'POST') return unlock(request, env)
+    const wta = /^\/wta\/([1-9]\d{0,9})\/(20\d{2})\/order-of-play$/.exec(pathname)
+    if (wta) {
+      if (request.method !== 'GET') return response(405)
+      try {
+        return response(200, { days: await wtaOrderOfPlay(wta[1], wta[2]) })
+      } catch {
+        return response(502)
+      }
+    }
     if (!/^\/practice\/[a-z0-9-]{1,80}\/\d{4}-\d\d-\d\d$/.test(pathname)) return response(404)
     if (request.method === 'PUT') {
       if (!await authorized(request, env)) return response(401)

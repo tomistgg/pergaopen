@@ -5,20 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Orden de juego · Pergamino Open</title>
   <link rel="icon" href="assets/pergamino-open.jpg">
-  <link rel="stylesheet" href="style.css?v=road4">
+  <link rel="stylesheet" href="style.css?v=tour1">
   <script defer src="schedule.js?v=c60c296a"></script>
   <script defer src="assets/poster-art.js?v=flags1"></script>
   <script defer src="assets/brand-art.js?v=road1"></script>
-  <script defer src="poster.js?v=road2"></script>
+  <script defer src="poster.js?v=tour1"></script>
   <script defer src="draw-data.js"></script>
   <script defer src="assets/draw-art.js?v=0ebbb2c0"></script>
-  <script defer src="draw-posters.js?v=df65c40f"></script>
+  <script defer src="draw-posters.js?v=tour1"></script>
   <script defer src="sponsors.js?v=road2"></script>
-  <script defer src="order-editor.js?v=road2"></script>
-  <script defer src="practice.js?v=dd9d87ce"></script>
-  <script defer src="result.js?v=road4"></script>
-  <script defer src="road.js?v=road4"></script>
-  <script defer src="app.js?v=road4"></script>
+  <script defer src="order-editor.js?v=tour1"></script>
+  <script defer src="practice.js?v=tour1"></script>
+  <script defer src="result.js?v=tour1"></script>
+  <script defer src="road.js?v=tour1"></script>
+  <script defer src="assets/tournament-data.js"></script>
+  <script defer src="tournaments.js?v=tour2"></script>
+  <script defer src="app.js?v=tour2"></script>
 </head>
 <body>
   <header class="masthead">
@@ -30,7 +32,11 @@
           <option value="wtarg">WTARG</option>
           <option value="palocuki">PaloCuki</option>
         </select>
-        <span id="tournament"><img id="tournament-flag" alt="" width="24" height="16"><span></span></span>
+        <div id="tournament">
+          <img id="tournament-flag" alt="" width="24" height="16" hidden>
+          <select id="tournament-choice" aria-label="Torneo" disabled></select>
+          <button type="button" id="update-tournament" disabled>Actualizar</button>
+        </div>
       </div>
       <div class="languages">
         <button type="button" lang="es" data-lang="es" aria-label="Español">ES</button>
@@ -41,6 +47,7 @@
 
   <main aria-label="Orden de juego">
     <div class="wrap schedule">
+      <p id="tournament-status" role="status" hidden></p>
       <nav id="dates" class="choices"></nav>
       <nav id="rounds" class="choices" hidden></nav>
       <div class="summary">
@@ -58,6 +65,7 @@
         <div id="discipline" role="group" hidden>
           <button type="button" data-discipline="S">Singles</button>
           <button type="button" data-discipline="D">Dobles</button>
+          <button type="button" data-discipline="Q">Qualy</button>
         </div>
         <a id="official" target="_blank" rel="noopener"></a>
         <form id="practice-login" hidden>

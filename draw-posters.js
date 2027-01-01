@@ -92,14 +92,14 @@ async function makeDrawPoster(template, matches, roundName, event) {
 }
 
 // Opening rounds use one full bracket, with the two halves facing inwards.
-function drawOpeningPaper(ctx, cover, doubles) {
+function drawOpeningPaper(ctx, cover, title) {
   if (brandOptions[brand].colors.gradient) drawBrandPaper(ctx)
   else drawOpeningBackground(ctx, cover)
   ctx.fillStyle = brandOptions[brand].colors.gradient ? brandOptions[brand].colors.ink : '#090909'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   ctx.font = 'italic 700 33px "Roboto Condensed"'
-  ctx.fillText(doubles ? 'DOBLES' : 'MAIN DRAW - SINGLES', 540, 201)
+  ctx.fillText(title.toUpperCase(), 540, 201, 990)
 }
 
 function drawOpeningBackground(ctx, cover) {
@@ -183,7 +183,7 @@ function drawOpeningEntry(ctx, team, flags, x, y, width, height) {
   ctx.restore()
 }
 
-async function makeOpeningDraw(matches) {
+async function makeOpeningDraw(matches, card) {
   const cover = brandOptions[brand].colors.gradient ? null : await loadImage(drawArt['R16-S'][0].src)
   const flags = await playerFlags(matches.flat(2).map(field => field.value))
   await Promise.all([
@@ -191,8 +191,8 @@ async function makeOpeningDraw(matches) {
     document.fonts.load('italic 700 33px "Roboto Condensed"'),
   ])
   const ctx = posterCanvas()
-  const doubles = matches[0][0].length === 2
-  drawOpeningPaper(ctx, cover, doubles)
+  const doubles = card.doubles
+  drawOpeningPaper(ctx, cover, card.drawTitle)
 
   const width = 429
   const height = doubles ? 91 : 45
@@ -201,6 +201,13 @@ async function makeOpeningDraw(matches) {
   const midpointGap = doubles ? 10 : 14
   const positions = Array.from({ length: perSide }, (_, index) =>
     279 + index * (height + gap) + (index >= perSide / 2 ? midpointGap : 0))
+  if (card.pairings || !Number.isInteger(Math.log2(perSide))) {
+    matches.forEach((match, index) => {
+      drawOpeningEntry(ctx, match[0], flags, 31, positions[index], width, height)
+      drawOpeningEntry(ctx, match[1], flags, 620, positions[index], width, height)
+    })
+    return ctx
+  }
   const centers = positions.map(y => y + height / 2)
   const teams = matches.flat()
   for (const [side, x] of [31, 620].entries()) {

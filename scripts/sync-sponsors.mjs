@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { appendFile, cp, mkdir, writeFile } from 'node:fs/promises'
+import { syncTournaments } from './sync-tournaments.mjs'
 
 const folder = '1dZ07t_XOpxJmdFA9dwfTJ8AD7WjhL-W3'
 const drive = 'https://www.googleapis.com/drive/v3/files'
@@ -49,13 +50,15 @@ async function changed(catalog) {
   return (await response.text()) !== catalog
 }
 
-async function build(logos, catalog) {
+async function build(logos, catalog, tournamentData) {
   await mkdir('_site', { recursive: true })
   for (const file of ['index.html', 'style.css', 'app.js', 'draw-data.js', 'draw-posters.js',
-    'poster.js', 'order-editor.js', 'practice.js', 'result.js', 'road.js', 'schedule.js', 'sponsors.js', 'assets']) {
+    'poster.js', 'order-editor.js', 'practice.js', 'result.js', 'road.js', 'schedule.js', 'sponsors.js',
+    'tournaments.js', 'assets']) {
     await cp(file, '_site/' + file, { recursive: true })
   }
   await mkdir(directory, { recursive: true })
+  await writeFile('_site/assets/tournament-data.js', tournamentData)
   for (const logo of logos) {
     const response = await driveRequest(drive + '/' + encodeURIComponent(logo.id) + '?alt=media')
     const data = Buffer.from(await response.arrayBuffer())
@@ -68,7 +71,8 @@ async function build(logos, catalog) {
 
 const logos = await listLogos()
 const catalog = JSON.stringify(logos.map(({ name, file }) => ({ name, file }))) + '\n'
-const publish = await changed(catalog)
-if (publish) await build(logos, catalog)
+const tournaments = await syncTournaments()
+const publish = tournaments.changed || await changed(catalog)
+if (publish) await build(logos, catalog, tournaments.text)
 console.log(logos.length + ' sponsor logos. ' + (publish ? 'Publishing.' : 'No changes.'))
 await appendFile(process.env.GITHUB_OUTPUT, 'publish=' + publish + '\n')

@@ -2,6 +2,14 @@
 
 Open `index.html` in a browser to view the Order of Play in Spanish or English. The schedules, fonts and artwork are local. Select **PergaOpen**, **WTARG** or **PaloCuki** in the header to change the site and image colors. Choose **Order of Play**, **Draws** or **Result**. Each court, draw slide or result card is rendered as a 1080 × 1350 PNG. Tap an image to preview it, then use **Guardar imagen** or **Save image**. On a phone that supports file sharing, select the option to save to Photos. You can also press and hold the image in the preview. Other browsers download the PNG. When served over HTTP, the selected post type, date, round or match, language and brand are included in the page URL.
 
+## Tournament selector
+
+The header lists women's WTA and ITF tournaments for this week and next week, using Monday through Sunday in Argentina. The date picker includes the Sunday before a Monday start and any earlier qualifying sheets already published. Select an edition to load its schedules, draws and results. **Update** rereads the selected tournament's feeds and starts a 60-second cooldown for that tournament. The tournament key is included in shared URLs.
+
+The public WTARG feeds allow the published GitHub Pages origin. PergaOpen saves both calendars and available tournament data in `assets/tournament-data.js` for local previews and offline use. The scheduled build checks the calendars and refreshes the saved sheets daily. Run `node scripts/sync-tournaments.mjs --write` to refresh the local copy. The published site reads live data for the selected tournament and uses the saved data if a feed is unavailable.
+
+The PergaOpen worker's `GET /wta/{id}/{year}/order-of-play` route reads the official WTA schedule, including qualifying before the main draw begins. The site uses the WTARG schedule if that route is unavailable.
+
 ## Order of Play edits
 
 Tap a name on a court image or its preview to choose a player from the tournament's qualifying, singles and doubles entries. The image uses the chosen player's name and flag. Tap **DÍA** to choose a printed day from 1 to 9. **Reset** in the picker restores the original value for that field. Use **Reset** on the court card or in its preview to restore all players, flags and the printed day while keeping your sponsor choices. Edits are saved locally for each court and date and carry through to the downloaded PNG. Tap elsewhere on the image to open its preview.
@@ -18,9 +26,9 @@ The **Sponsors** button edits each court or draw slide separately. Upload a PNG,
 
 GitHub Actions checks the folder every 15 minutes and publishes changes to GitHub Pages. The workflow reads the folder with a dedicated Google service account. The site loads sponsor logos exclusively from the Drive catalog. A removed file disappears from the selectors, default layouts and saved selections after a successful sync and page reload. When you open the site from disk or use a local server without a catalog, the site loads the published logos from GitHub Pages. This requires an internet connection.
 
-## 20–27 December 2026
+## Bundled Pune edition, 20–27 December 2026
 
-`schedule.js` contains the published daily sheets through 27 December, including the 20 December qualifying rounds. The page links to each official sheet and uses the tournament page for days still pending. Times are local to the venue. The site selects the highest women's ITF category in the week's schedule. Equal categories are sorted alphabetically by city. This week the selected tournament is **Pune W35**. The cards cover singles, qualifying and doubles.
+`schedule.js` contains the published daily sheets through 27 December, including the 20 December qualifying rounds. The page links to each official sheet and uses the tournament page for days still pending. Times are local to the venue. The **Pune W35** cards cover singles, qualifying and doubles.
 
 - [Pune W35](https://www.world.tennis/en/tournament/w35-pune/ind/2026/w-itf-ind-2026-021/order-of-play/)
 - [Pune W35 draws and results](https://www.world.tennis/en/tournament/w35-pune/ind/2026/w-itf-ind-2026-021/draws-and-results/)

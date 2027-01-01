@@ -1,7 +1,7 @@
 const roadPhoto = { x: 0, y: 0, width: 1080, height: 1350, overlay: ctx => drawRoadBackground(ctx, true) }
 const roadPhotoPicker = { x: 0, y: 0, width: roadPhoto.width / 2, height: roadPhoto.height }
 const roadHeader = { road: [100, 128] }
-const roadFlagSource = code => posterArt.flags[code]
+const roadFlagSource = code => countryImage(code)
 
 // Each slot contains the players who can still advance from that part of the bracket.
 function singlesRoads(venue, draws) {
@@ -10,8 +10,7 @@ function singlesRoads(venue, draws) {
   const paths = new Map()
   if (opening < 0) return paths
 
-  const matches = venue.days.flatMap(day => day.courts.flatMap(court => court.matches))
-    .filter(match => match.event === 'WS')
+  const matches = venue.matches.filter(match => match.event === 'WS')
   const entries = draws[stages[opening]].S.flat(2)
   let slots = entries.map(player => {
     const name = player?.name.toUpperCase()
@@ -28,8 +27,9 @@ function singlesRoads(venue, draws) {
       const pair = slots.slice(i, i + 2)
       const candidates = pair.flat()
       // Court order can differ from bracket order. Match both names before advancing anyone.
-      const game = games.find(match => match.teams.every(([team]) => candidates.some(p => p.name === team.name)))
-      const sides = game ? game.teams.map(([team]) => candidates.filter(p => p.name === team.name)) : pair
+      const byName = new Map(candidates.map(p => [nameKey(p.name), p]))
+      const game = games.find(match => match.teams.every(([team]) => byName.has(nameKey(team.name))))
+      const sides = game ? game.teams.map(([team]) => [byName.get(nameKey(team.name))]) : pair
       sides.forEach((players, side) => {
         for (const player of players) {
           paths.get(player)?.push({ round, opponents: sides[1 - side], game, side })
@@ -59,12 +59,13 @@ function createRoadSelector(venue, draws, selected, update) {
   const paths = singlesRoads(venue, draws)
   const players = [...paths.keys()].sort((a, b) => a.name.localeCompare(b.name, 'es'))
   const selector = byId('road-choice')
-  const tournament = [venue.grades, venue.city, venue.days[0].date.slice(0, 4)].join(' ')
+  const tournament = [venue.grades, venue.city, venue.year].join(' ')
   const champion = players.find(p => {
     const last = paths.get(p).at(-1)
     return last.round === 'F' && last.game?.result?.winner === last.side
   })
-  let player = players.find(p => p.name === selected) || champion || players[0]
+  let player = players.find(p => p.name === selected) || champion ||
+    players.find(p => paths.get(p).at(-1)?.round === 'F') || players[0]
 
   selector.onclick = () => {
     const buttons = players.map(entry => {
@@ -92,13 +93,14 @@ function createRoadSelector(venue, draws, selected, update) {
       const details = rows.map(({ round, players, score }) =>
         [round, players.map(p => p.name).join(' / '), score].filter(Boolean).join(' '))
       const filename = [brand, venue.city, 'road-to-final', player.name].join('-').toLowerCase().replaceAll(' ', '-')
+      const photoKey = venue.key + '/road/' + (player.id || player.name)
       return [{
         title: player.name, layout: 'road', sponsors: { road: [] },
-        photo: { key: player, frame: roadPhoto, area: roadPhotoPicker },
+        photo: { key: photoKey, frame: roadPhoto, area: roadPhotoPicker },
         key: ['pergaopen', venue.source, 'road'].join('/'),
         filename: filename + '.png',
         alt: [tournament, player.name, copy[lang].roadTitle, ...details].join(' · '),
-        createImage: () => makeRoadPoster(tournament, player, rows, posterPhotos.get(player)),
+        createImage: () => makeRoadPoster(tournament, player, rows, posterPhotos.get(photoKey)),
       }]
     },
   }
@@ -176,8 +178,11 @@ function drawRoadHeading(ctx, tournament, player, flags, colors) {
 }
 
 function drawRoadRows(ctx, rows, flags, colors) {
-  // Give crowded future rounds more space while keeping played matches evenly spaced.
-  const heights = rows.map(row => Math.max(104, 31 * row.players.length + 16))
+  // Large WTA draws can have more than 16 potential finalists. Keep names legible in two columns.
+  const crowded = rows.some(row => row.players.length > 16)
+  const columns = rows.map(row => crowded && row.players.length >= 6 ? 2 : 1)
+  const lineCounts = rows.map((row, i) => Math.ceil(row.players.length / columns[i]))
+  const heights = lineCounts.map((count, i) => Math.max(104, (columns[i] === 2 ? 25 : 31) * count + 16))
   const total = heights.reduce((sum, height) => sum + height, 0)
   const scale = Math.min(1, 780 / total)
   const padding = Math.min(50, (780 - total * scale) / rows.length)
@@ -204,10 +209,13 @@ function drawRoadRows(ctx, rows, flags, colors) {
       ctx.font = '500 26px "DM Sans"'
       ctx.fillText(score, x, y + 21, 1040 - x)
     } else {
-      const spacing = Math.min(34, (height - 12) / players.length)
+      const count = lineCounts[index]
+      const spacing = Math.min(34, (height - 12) / count)
+      const width = columns[index] === 2 ? 177 : 366
       players.forEach((opponent, i) => {
-        const center = y + (i - (players.length - 1) / 2) * spacing
-        drawRoadPlayer(ctx, opponent, flags, 674, center, 366, Math.min(26, spacing * 0.8))
+        const x = 674 + Math.floor(i / count) * 189
+        const center = y + (i % count - (count - 1) / 2) * spacing
+        drawRoadPlayer(ctx, opponent, flags, x, center, width, Math.min(26, spacing * 0.8))
       })
     }
     top += height

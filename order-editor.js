@@ -2,6 +2,7 @@
   const players = new Map()
   function add(player) {
     const name = player.fullName || player.name
+    if (['BYE', 'Q', 'TBD', 'TBA'].includes(name)) return
     const key = name.toLowerCase()
     const family = player.family || name.split(' ').at(-1)
     if (!players.has(key) || player.family) players.set(key, { ...player, name, family })
@@ -94,7 +95,7 @@ function drawEditor(card, matches, template, heading) {
   const editor = playerEditor(card, matches)
   return {
     ...editor,
-    createImage: () => template ? makeDrawPoster(template, editor.slots) : makeOpeningDraw(editor.slots),
+    createImage: () => template ? makeDrawPoster(template, editor.slots) : makeOpeningDraw(editor.slots, card),
     describe: () => [heading, ...editor.currentTeams().map(describePairing)].join('. '),
   }
 }

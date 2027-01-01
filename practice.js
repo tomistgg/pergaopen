@@ -1,6 +1,6 @@
 ﻿// The last round is available in the schedule even when it has no draw image.
 function practiceMatchGroups(venue, draws, date) {
-  const stages = ['R32', 'R16', 'QF', 'SF', 'FR']
+  const stages = ['R128', 'R64', 'R32', 'R16', 'QF', 'SF', 'FR']
   const groups = []
   const teamName = team => team.map(player => player.fullName || player.name).join(' / ')
   for (const mode of ['S', 'D']) {
@@ -327,7 +327,7 @@ function watchPractice(url, receive, disconnected) {
 
 function createPractice(venue, draws, legacyDate) {
   const key = ['pergaopen', venue.source, 'practice'].join('/')
-  const tournament = venue.source.split('/').at(-3)
+  const tournament = venue.key
   const days = new Map()
   const login = byId('practice-login')
   const code = byId('practice-code')
@@ -606,7 +606,7 @@ function createPractice(venue, draws, legacyDate) {
     table.tBodies[0].replaceChildren(...rows)
   }
 
-  return date => {
+  function renderDay(date) {
     if (day?.date === date) {
       if (day) redraw()
       return
@@ -625,4 +625,9 @@ function createPractice(venue, draws, legacyDate) {
     day = days.get(date)
     watch()
   }
+  renderDay.update = (event, brackets) => {
+    venue = event
+    draws = brackets
+  }
+  return renderDay
 }
