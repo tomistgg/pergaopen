@@ -5,10 +5,18 @@ const artworkImages = new Map()
 function loadImage(source) {
   if (!artworkImages.has(source)) {
     const image = new Image()
+    if (source.startsWith('https://')) image.crossOrigin = 'anonymous'
     image.src = source
     artworkImages.set(source, image.decode().then(() => image))
   }
   return artworkImages.get(source)
+}
+
+function posterBrand(key) {
+  const options = brandOptions[key]
+  // Local image URLs can taint the canvas and prevent a PNG export.
+  if (location.protocol === 'file:') return { ...options, logo: brandArt[key], logoCrop: null }
+  return options
 }
 
 function drawBrandLogo(ctx, image, logoCrop, x, y, size) {
@@ -246,9 +254,9 @@ function flagSource(code) {
   return posterArt.flags[code]
 }
 
-async function playerFlags(players) {
-  const codes = new Set(players.map(player => player.flag).filter(flagSource))
-  return new Map(await Promise.all([...codes].map(async code => [code, await loadImage(flagSource(code))])))
+async function playerFlags(players, source = flagSource) {
+  const codes = new Set(players.map(player => player.flag).filter(source))
+  return new Map(await Promise.all([...codes].map(async code => [code, await loadImage(source(code))])))
 }
 
 function posterCanvas() {

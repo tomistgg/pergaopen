@@ -16,7 +16,7 @@ In `schedule.js`, `result.winner` is the winning team's zero-based index in `tea
 
 The **Sponsors** button edits each court or draw slide separately. Upload a PNG, JPEG or WebP to the shared Pergamino Open sponsor folder in Google Drive. Use the sponsor's name as the filename, such as `Club Norte.png`. A transparent PNG gives the clearest print. Use one file per sponsor. Select a row to choose any logo in the Drive folder. The same logo can appear in more than one row. The site makes black, green, blue and purple versions automatically and uses the color of each row.
 
-GitHub Actions checks the folder every 15 minutes and publishes changes to GitHub Pages. The workflow reads the folder with a dedicated Google service account. The public site loads sponsor logos exclusively from the Drive catalog. A removed file disappears from the selectors, default layouts and saved selections after a successful sync and page reload. Opening the site directly from disk produces sponsor-free images.
+GitHub Actions checks the folder every 15 minutes and publishes changes to GitHub Pages. The workflow reads the folder with a dedicated Google service account. The site loads sponsor logos exclusively from the Drive catalog. A removed file disappears from the selectors, default layouts and saved selections after a successful sync and page reload. When you open the site from disk or use a local server without a catalog, the site loads the published logos from GitHub Pages. This requires an internet connection.
 
 ## 20–27 December 2026
 
@@ -49,5 +49,5 @@ The eight references are the [day 1](https://www.instagram.com/p/DbO_k48EZhl/?im
 
 - `assets/palocuki.png` is a high-resolution version of the supplied PaloCuki bird logo.
 - `assets/pergamino-open.jpg` comes from [@pergaopen](https://www.instagram.com/pergaopen/).
-- Country flags come from [Flagcdn](https://flagcdn.com/).
+- The embedded 3:2 country flags use [country-flag-icons](https://github.com/catamphetamine/country-flag-icons), as in WTARG. The fallback PNGs in `assets/flags/` come from [Flagcdn](https://flagcdn.com/).
 - DM Sans, Roboto Condensed and Kanit are distributed with their Open Font Licenses in `assets/`.

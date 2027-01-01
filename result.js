@@ -1,5 +1,5 @@
-﻿// Results stay in the published tournament data. Gallery files live only in this tab.
-const resultPhotos = new Map()
+﻿// Gallery files live only in this tab, keyed by the match or the singles player.
+const posterPhotos = new Map()
 const resultPhoto = { x: 88, y: 90, width: 914, height: 710 }
 const resultFooter = { result: [1262, 94] }
 
@@ -15,9 +15,12 @@ function resultRound(match) {
   return [event, round, match.status].filter(Boolean).join(' · ')
 }
 
-function resultScore(match) {
+function resultScore(match, player = match.result?.winner) {
   if (!match.result) return copy[lang].resultPending
-  return match.result.sets.map(([a, b, tie]) => a + '–' + b + (tie == null ? '' : '(' + tie + ')')).join(' ')
+  return (match.result.sets || []).map(([a, b, tie]) => {
+    const score = player === match.result.winner ? a + '–' + b : b + '–' + a
+    return score + (tie == null ? '' : '(' + tie + ')')
+  }).join(' ')
 }
 
 function createResultSelector(venue, selected, update) {
@@ -55,17 +58,17 @@ function createResultSelector(venue, selected, update) {
       selector.textContent = title
       selector.setAttribute('aria-label', copy[lang].chooseMatch + ' · ' + title)
       return [{
-        title, match, layout: 'result', sponsors: { result: [] },
+        title, photo: { key: match, frame: resultPhoto }, layout: 'result', sponsors: { result: [] },
         key: ['pergaopen', venue.source, 'result'].join('/'),
         filename: [brand, venue.city, 'result', number].join('-').toLowerCase().replaceAll(' ', '-') + '.png',
         alt: [venue.city, resultRound(match), title, resultScore(match)].join(' · '),
-        createImage: () => makeResultPoster(match, resultPhotos.get(match)),
+        createImage: () => makeResultPoster(match, posterPhotos.get(match)),
       }]
     },
   }
 }
 
-async function loadResultPhoto(file) {
+async function loadPhoto(file) {
   const url = URL.createObjectURL(file)
   const image = new Image()
   try {
@@ -78,10 +81,10 @@ async function loadResultPhoto(file) {
 }
 
 // Keep the crop in original image pixels so the editor and export use the same rectangle.
-function resultCrop(image, zoom = 1, centerX = image.naturalWidth / 2, centerY = image.naturalHeight / 2) {
-  const scale = zoom * Math.max(resultPhoto.width / image.naturalWidth, resultPhoto.height / image.naturalHeight)
-  const width = resultPhoto.width / scale
-  const height = resultPhoto.height / scale
+function photoCrop(image, frame, zoom = 1, centerX = image.naturalWidth / 2, centerY = image.naturalHeight / 2) {
+  const scale = zoom * Math.max(frame.width / image.naturalWidth, frame.height / image.naturalHeight)
+  const width = frame.width / scale
+  const height = frame.height / scale
   return {
     zoom, width, height,
     x: Math.max(0, Math.min(centerX - width / 2, image.naturalWidth - width)),
@@ -89,27 +92,29 @@ function resultCrop(image, zoom = 1, centerX = image.naturalWidth / 2, centerY =
   }
 }
 
-function drawResultPhoto(ctx, image, crop, x, y) {
+function drawPhoto(ctx, image, crop, frame) {
   ctx.save()
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, x, y, resultPhoto.width, resultPhoto.height)
+  ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, frame.x, frame.y, frame.width, frame.height)
+  frame.overlay?.(ctx)
   ctx.restore()
 }
 
-function editResultPhoto(image, initial, apply) {
+function editPhoto(image, frame, initial, apply) {
   const labels = copy[lang]
   const dialog = byId('photo-editor')
   const canvas = byId('photo-crop')
   const zoom = byId('photo-zoom')
-  canvas.width = resultPhoto.width
-  canvas.height = resultPhoto.height
+  canvas.width = frame.width
+  canvas.height = frame.height
+  dialog.classList.toggle('portrait', frame.height > frame.width)
   const ctx = canvas.getContext('2d')
   let crop = initial
 
   function show(next) {
     crop = next
     zoom.value = crop.zoom
-    drawResultPhoto(ctx, image, crop, 0, 0)
+    drawPhoto(ctx, image, crop, { ...frame, x: 0, y: 0 })
   }
 
   function move(dx, dy, factor = 1) {
@@ -117,7 +122,7 @@ function editResultPhoto(image, initial, apply) {
     const level = Math.max(Number(zoom.min), Math.min(Number(zoom.max), crop.zoom * factor))
     const centerX = crop.x + crop.width * (0.5 - dx / bounds.width)
     const centerY = crop.y + crop.height * (0.5 - dy / bounds.height)
-    show(resultCrop(image, level, centerX, centerY))
+    show(photoCrop(image, frame, level, centerX, centerY))
   }
 
   // Pointer capture keeps a drag active even when the pointer leaves the frame.
@@ -157,7 +162,7 @@ function editResultPhoto(image, initial, apply) {
   byId('photo-close').setAttribute('aria-label', labels.close)
   byId('photo-close').onclick = () => dialog.close()
   byId('photo-reset').textContent = labels.reset
-  byId('photo-reset').onclick = () => show(resultCrop(image))
+  byId('photo-reset').onclick = () => show(photoCrop(image, frame))
   byId('photo-apply').textContent = labels.apply
   byId('photo-apply').onclick = async () => {
     dialog.inert = true
@@ -181,17 +186,17 @@ function editResultPhoto(image, initial, apply) {
   dialog.showModal()
 }
 
-function drawResultFlag(ctx, flag, x, y, w, h) {
+function drawPlayerFlag(ctx, flag, x, y, w, h) {
+  // Scale WTARG's half-pixel border at 18px wide to the poster's resolution.
+  const border = Math.max(1, Math.round(w / 36))
+  const left = Math.round(x)
+  const top = Math.round(y)
   ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(x, y, w, h, 5)
-  ctx.clip()
+  ctx.fillStyle = '#000'
+  ctx.fillRect(left, top, w, h)
   ctx.imageSmoothingQuality = 'high'
-  paintFlag(ctx, flag, x, y, w, h)
+  paintFlag(ctx, flag, left + border, top + border, w - 2 * border, h - 2 * border)
   ctx.restore()
-  ctx.strokeStyle = '#0000001f'
-  ctx.lineWidth = 1
-  ctx.stroke()
 }
 
 function drawResultTeam(ctx, team, flags, match, row, colors) {
@@ -210,7 +215,7 @@ function drawResultTeam(ctx, team, flags, match, row, colors) {
     const center = y + (doubles ? 26 + index * 42 : 47)
     const w = doubles ? 39 : 58
     const h = doubles ? 26 : 38
-    drawResultFlag(ctx, flags.get(player.flag), 88, center - h / 2, w, h)
+    drawPlayerFlag(ctx, flags.get(player.flag), 88, center - h / 2, w, h)
     const name = player.name.toUpperCase()
     const x = 88 + w + 16
     const width = 752 - x
@@ -240,7 +245,7 @@ function drawResultTeam(ctx, team, flags, match, row, colors) {
 }
 
 async function makeResultPoster(match, photo) {
-  const { colors, logo, logoCrop } = brandOptions[brand]
+  const { colors, logo, logoCrop } = posterBrand(brand)
   const [flags, image] = await Promise.all([
     playerFlags(match.teams.flat()), loadImage(logo),
     document.fonts.load('italic 800 54px "Roboto Condensed"'),
@@ -268,7 +273,7 @@ async function makeResultPoster(match, photo) {
   ctx.lineWidth = 2
   ctx.strokeRect(62, 64, 956, 762)
   if (photo) {
-    drawResultPhoto(ctx, await loadResultPhoto(photo.file), photo.crop, resultPhoto.x, resultPhoto.y)
+    drawPhoto(ctx, await loadPhoto(photo.file), photo.crop, resultPhoto)
   } else {
     ctx.fillStyle = colors.tint
     ctx.fillRect(resultPhoto.x, resultPhoto.y, resultPhoto.width, resultPhoto.height)
@@ -284,23 +289,25 @@ async function makeResultPoster(match, photo) {
   return ctx
 }
 
-function addResultPhotoPicker(frame, actions, card, update) {
+function addPhotoPicker(frame, actions, card, update) {
   const labels = copy[lang]
   const file = element('input', 'result-file')
   file.type = 'file'
   file.accept = 'image/*'
   file.hidden = true
   const area = element('button', 'result-photo')
+  area.classList.toggle('road-photo', card.layout === 'road')
   const change = element('button', 'result-photo-button', labels.changePhoto)
   const adjust = element('button', 'result-photo-button', labels.adjustPhoto)
-  const { x, y, width, height } = resultPhoto
+  const { key, frame: bounds, area: hitArea = bounds } = card.photo
+  const { x, y, width, height } = hitArea
   area.style.left = x / 1080 * 100 + '%'
   area.style.top = y / 1350 * 100 + '%'
   area.style.width = width / 1080 * 100 + '%'
   area.style.height = height / 1350 * 100 + '%'
 
   function label() {
-    const hasPhoto = resultPhotos.has(card.match)
+    const hasPhoto = posterPhotos.has(key)
     change.hidden = adjust.hidden = !hasPhoto
     area.setAttribute('aria-label', hasPhoto ? labels.adjustPhoto : labels.addPhoto)
     area.textContent = hasPhoto ? '' : '+ ' + labels.addPhoto
@@ -308,17 +315,17 @@ function addResultPhotoPicker(frame, actions, card, update) {
 
   async function edit(photo) {
     try {
-      const image = await loadResultPhoto(photo.file)
+      const image = await loadPhoto(photo.file)
       if (!frame.isConnected || byId('photo-editor').open) return
-      editResultPhoto(image, photo.crop || resultCrop(image), async crop => {
-        const previous = resultPhotos.get(card.match)
-        resultPhotos.set(card.match, { file: photo.file, crop })
+      editPhoto(image, bounds, photo.crop || photoCrop(image, bounds), async crop => {
+        const previous = posterPhotos.get(key)
+        posterPhotos.set(key, { file: photo.file, crop })
         try {
           await update()
           label()
         } catch (error) {
-          if (previous) resultPhotos.set(card.match, previous)
-          else resultPhotos.delete(card.match)
+          if (previous) posterPhotos.set(key, previous)
+          else posterPhotos.delete(key)
           throw error
         }
       })
@@ -328,8 +335,8 @@ function addResultPhotoPicker(frame, actions, card, update) {
   }
 
   change.onclick = () => file.click()
-  adjust.onclick = () => edit(resultPhotos.get(card.match))
-  area.onclick = () => resultPhotos.has(card.match) ? adjust.click() : change.click()
+  adjust.onclick = () => edit(posterPhotos.get(key))
+  area.onclick = () => posterPhotos.has(key) ? adjust.click() : change.click()
   file.onchange = () => {
     const selected = file.files[0]
     if (!selected) return

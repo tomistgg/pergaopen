@@ -74,6 +74,7 @@ function sponsorNames(row) {
 function logoForRow(row, name) {
   const { badge, colors } = brandOptions[brand]
   if (badge && row === 'top' && name === 'Pergamino Open') return badge
+  if (row === 'road') return uploadedSponsors.get(name).print(colors.tint)
   const colored = row === 'upper' || row === 'lower' || row === 'result'
   return uploadedSponsors.get(name).print(colored ? colors.accent : '#090909')
 }
@@ -122,15 +123,22 @@ function uploadedLogo(image) {
 }
 
 async function loadUploadedSponsors() {
-  if (location.protocol === 'file:') return
-  const response = await fetch('assets/sponsors/catalog.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) })
+  const published = 'https://tomistgg.github.io/pergaopen/assets/sponsors/'
+  let directory = location.protocol === 'file:' ? published : 'assets/sponsors/'
+  const options = { cache: 'no-cache', signal: AbortSignal.timeout(12000) }
+  let response = await fetch(directory + 'catalog.json', options)
+  // The Drive sync creates the catalog only in the published site.
+  if (response.status === 404 && directory !== published) {
+    directory = published
+    response = await fetch(directory + 'catalog.json', options)
+  }
   if (!response.ok) return
   const files = await response.json()
   if (!Array.isArray(files)) return
   const names = new Set()
   const images = await Promise.allSettled(files.map(async ({ name, file }) => {
     if (typeof name !== 'string' || !name || !/^[a-f0-9]{32}\.(png|jpg|webp)$/.test(file)) return
-    const image = await loadImage('assets/sponsors/' + file)
+    const image = await loadImage(directory + file)
     return { name, logo: uploadedLogo(image) }
   }))
   // Match the Drive filename to its preferred row, ignoring case.
@@ -148,13 +156,14 @@ let logosReady
 
 async function loadBrandBadge(key) {
   const options = brandOptions[key]
-  const image = await loadImage(options.logo)
+  const { logo, logoCrop } = posterBrand(key)
+  const image = await loadImage(logo)
   if (options.badge) return
   const badge = document.createElement('canvas')
   badge.width = badge.height = 240
   const ctx = badge.getContext('2d')
   ctx.imageSmoothingQuality = 'high'
-  drawBrandLogo(ctx, image, options.logoCrop, 0, 0, badge.width)
+  drawBrandLogo(ctx, image, logoCrop, 0, 0, badge.width)
   options.badge = badge
 }
 
@@ -166,7 +175,7 @@ function loadSponsorLogos() {
   return Promise.all([logosReady, loadBrandBadge(brand)])
 }
 
-function drawSponsorRow(ctx, key, names, center, height) {
+function drawSponsorRow(ctx, key, names, center, height, left = 30, available = ctx.canvas.width - 60) {
   const marks = names.map(name => logoForRow(key, name))
   const { badge } = brandOptions[brand]
   if (badge && key === 'top' && !marks.includes(badge)) marks.unshift(badge)
@@ -174,12 +183,11 @@ function drawSponsorRow(ctx, key, names, center, height) {
   const sizes = marks.map(mark => Math.min(1, height / mark.height, 260 / mark.width))
   const content = marks.reduce((sum, mark, i) => sum + mark.width * sizes[i], 0)
   // Use the available space for the artwork before shrinking a crowded row.
-  const available = ctx.canvas.width - 60
   const gaps = marks.length - 1
   const gap = gaps ? Math.min(65, 230 / marks.length, Math.max(24, (available - content) / gaps)) : 0
   const total = content + gap * gaps
   const scale = Math.min(1, available / total)
-  let x = (ctx.canvas.width - total * scale) / 2
+  let x = left + (available - total * scale) / 2
   ctx.save()
   ctx.imageSmoothingQuality = 'high'
   marks.forEach((mark, i) => {
@@ -201,6 +209,18 @@ function sameSponsors(a, b) {
 function paintSponsors(ctx, card, selection) {
   const row = (key, y, h) => drawSponsorRow(ctx, key, selection[key], y, h)
   const { layout } = card
+  if (layout === 'road') {
+    const [center, height] = roadHeader.road
+    const names = selection.road
+    if (names.length <= 3) {
+      drawSponsorRow(ctx, 'road', names, center, height, 580, 460)
+    } else {
+      const split = Math.ceil(names.length / 2)
+      drawSponsorRow(ctx, 'road', names.slice(0, split), center - height / 4, height / 2 - 8, 580, 460)
+      drawSponsorRow(ctx, 'road', names.slice(split), center + height / 4, height / 2 - 8, 580, 460)
+    }
+    return
+  }
   if (layout === 'result') {
     row('result', ...resultFooter.result)
     return

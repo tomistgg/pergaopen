@@ -99,8 +99,7 @@ function drawEditor(card, matches, template, heading) {
   }
 }
 
-function playerFlag(code) {
-  const source = flagSource(code)
+function playerFlag(code, source = flagSource(code)) {
   const flag = element(source ? 'img' : 'span', 'picker-flag')
   if (source) {
     flag.src = source

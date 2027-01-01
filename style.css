@@ -46,7 +46,6 @@
   --shadow-deep: #0e3c2024;
   --backdrop: #031a10d9;
   --highlight: #f9e73315;
-  --flag-outline: #132d211a;
   font-family: "DM Sans", Arial, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -81,7 +80,6 @@
   --shadow-deep: #0a336624;
   --backdrop: #061b35d9;
   --highlight: #75aadb20;
-  --flag-outline: #0f172a1a;
 }
 
 :root[data-brand="palocuki"] {
@@ -112,7 +110,6 @@
   --shadow-deep: #3e016d24;
   --backdrop: #200239d9;
   --highlight: #d7b8ee24;
-  --flag-outline: #2713381a;
 }
 
 * { box-sizing: border-box; }
@@ -153,7 +150,7 @@ a { text-decoration: none; }
   font-weight: 750;
   white-space: nowrap;
 }
-#tournament-flag { border-radius: 2px; box-shadow: 0 0 0 1px var(--flag-outline); }
+#tournament-flag, .picker-flag { border: 0.5px solid #000; }
 .languages { display: flex; align-items: center; gap: 3px; border-left: 1px solid var(--line); padding-left: 20px; }
 .languages button { padding: 8px 10px; font-size: 13px; font-weight: 800; border-radius: 6px; color: var(--muted); }
 .languages button[aria-pressed="true"] { color: white; background: var(--brand); }
@@ -213,8 +210,8 @@ a { text-decoration: none; }
   font-weight: 750;
 }
 #post-type:hover { border-color: var(--accent); }
-.summary:has(#result-choice:not([hidden])) { justify-content: center; }
-#result-choice {
+.summary:has(.post-choice:not([hidden])) { justify-content: center; }
+.post-choice {
   position: relative;
   min-height: 44px;
   min-width: 0;
@@ -229,8 +226,8 @@ a { text-decoration: none; }
   text-align: left;
   overflow-wrap: anywhere;
 }
-#result-choice:hover { border-color: var(--accent); }
-#result-choice::after {
+.post-choice:hover { border-color: var(--accent); }
+.post-choice::after {
   content: "";
   position: absolute;
   right: 17px;
@@ -255,6 +252,7 @@ a { text-decoration: none; }
   position: absolute;
   display: grid;
   place-items: center;
+  text-align: center;
   font-weight: 800;
   color: var(--brand);
   font-size: clamp(16px, 4cqw, 23px);
@@ -278,8 +276,10 @@ a { text-decoration: none; }
 @container (max-width: 440px) {
   .card-actions:has(.result-photo-button:not([hidden])) { grid-template-columns: 1fr 1fr; }
 }
-#courts.result .save { text-align: center; }
-#courts.result .poster { background: var(--paper); }
+#courts.photo-card .save { text-align: center; }
+#courts.photo-card .poster { background: var(--paper); }
+.result-photo.road-photo { color: white; padding-inline: 6px; }
+.cover-row[data-row="road"] { left: 50%; width: 50%; color: white; font-weight: 750; }
 #sponsor-rows:has(.sponsor-row-picker[hidden]) { grid-template-rows: minmax(0, 1fr); }
 .type-picker::after {
   content: "";
@@ -576,7 +576,7 @@ button.practice-slot:hover { background: var(--hover); }
 #pager { display: none; }
 #courts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
 #courts:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#courts.draws:has(> :only-child), #courts.result { grid-template-columns: min(100%, 600px); justify-content: center; }
+#courts.draws:has(> :only-child), #courts.photo-card { grid-template-columns: min(100%, 600px); justify-content: center; }
 .court { display: grid; gap: 8px; container-type: inline-size; }
 .poster-frame { position: relative; }
 .order-field, .cover-row {
@@ -694,8 +694,6 @@ body:has(dialog[open]) { overflow: hidden; }
   height: 17px;
   flex-shrink: 0;
   background: white;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px #0002;
 }
 @media (hover: hover) {
   .picker-choice:hover { background: var(--soft-hover); }
@@ -728,6 +726,7 @@ body:has(dialog[open]) { overflow: hidden; }
   padding: 0;
   color: var(--ink);
 }
+#photo-editor.portrait { width: min(94vw, 680px, max(210px, 76dvh - 176px)); }
 #photo-close { width: 44px; height: 44px; font-size: 30px; line-height: 1; }
 #photo-help { padding: 10px 12px; color: var(--muted); font-size: 14px; text-align: center; }
 #photo-crop {
@@ -752,6 +751,7 @@ body:has(dialog[open]) { overflow: hidden; }
 #photo-apply { background: var(--brand); color: white; }
 @media (max-height: 520px) and (min-width: 560px) {
   #photo-editor { width: min(96vw, 90dvh + 240px); }
+  #photo-editor.portrait { width: min(96vw, 76dvh + 240px); }
   #photo-editor[open] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 240px;
@@ -843,6 +843,7 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .sponsor-option:has(input:checked) { background: var(--soft-hover); border-color: var(--border-selected); }
 .sponsor-option img { object-fit: contain; width: 48px; height: 34px; }
+.sponsor-field[data-row="road"] img { background: var(--ink); padding: 4px; border-radius: 4px; }
 .sponsor-option input { margin: 0; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--brand); }
 .editor-actions { border-top: 1px solid var(--line); }
 .editor-actions button { flex: 1; }
@@ -889,7 +890,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .sponsor-option img { height: 28px; }
 }
 @media (min-width: 651px) and (max-width: 840px) {
-  #courts:not(.draws, .result) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #courts:not(.draws, .photo-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #courts.draws { gap: 8px; }
 }
 
@@ -911,8 +912,8 @@ body:has(dialog[open]) { overflow: hidden; }
   #rounds button { font-size: 13px; }
   .summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; padding: 16px 0 14px; }
   .type-picker { width: 100%; }
-  .summary:has(#result-choice:not([hidden])) { grid-template-columns: 1fr; }
-  #result-choice { font-size: 14px; }
+  .summary:has(.post-choice:not([hidden])) { grid-template-columns: 1fr; }
+  .post-choice { font-size: 14px; }
   .card-actions .result-photo-button { font-size: 13px; padding-inline: 5px; }
   #post-type { min-height: 44px; font-size: 14px; padding: 8px 29px 8px 12px; }
   .type-picker::after { right: 12px; width: 7px; height: 7px; }
@@ -961,7 +962,7 @@ body:has(dialog[open]) { overflow: hidden; }
   #official { min-height: 44px; }
   #official { padding: 8px 9px; gap: 4px; font-size: 12px; white-space: nowrap; }
   #courts, #courts:has(> :nth-child(2):last-child) { display: block; }
-  #courts.result { display: grid; }
+  #courts.photo-card { display: grid; }
   #pager {
     display: grid;
     grid-template-columns: 48px 1fr 48px;
@@ -1017,8 +1018,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .preview-actions:has(#preview-sponsors:not([hidden])) #save-preview { padding-inline: 4px; }
 }
 @container (max-width: 345px) {
-  .card-actions:has(.reset-order) > *, #courts.result .card-actions > * { font-size: 12px; padding-inline: 3px; }
-  #courts.result .save::after { content: none; }
+  .card-actions:has(.reset-order) > *, #courts.photo-card .card-actions > * { font-size: 12px; padding-inline: 3px; }
+  #courts.photo-card .save::after { content: none; }
   .card-actions:has(.reset-order) .save::after { content: none; }
 }
 @container (max-width: 260px) {

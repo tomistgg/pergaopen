@@ -7,6 +7,9 @@
     photoHelp: 'Arrastrá la foto para encuadrarla. Usá el zoom para acercarla.',
     photoError: 'No se pudo abrir la foto. Probá con un JPG o PNG.',
     resultHelp: 'Tocá la fila inferior para elegir sponsors. Mantené presionada la imagen para guardarla.',
+    roadTitle: 'Camino a la final',
+    roadHelp: 'Tocá la parte superior derecha para elegir sponsors. Mantené presionada la imagen para guardarla.',
+    roadBye: 'Libre', roadQualifier: 'Qualy',
     drawTitle: 'Cuadros', round: 'Ronda', discipline: 'Modalidad', doubles: 'Dobles',
     drawRounds: { R32: 'Ronda de 32', R16: 'Octavos', QF: 'Cuartos', SF: 'Semifinales' },
     fullDraw: 'Cuadro completo', slides: ['Portada', 'Mitad superior', 'Mitad inferior'],
@@ -42,7 +45,7 @@
     editHelp: 'Tocá un nombre o el día para editar. Mantené presionada la foto para guardarla.',
     sponsors: 'Sponsors', reset: 'Restablecer', apply: 'Aplicar', all: 'Todos', none: 'Ninguno',
     sponsorRows: {
-      result: 'Sponsors',
+      result: 'Sponsors', road: 'Sponsors superiores',
       top: 'Negro superior · Fila 1', header: 'Negro superior · Fila 2',
       pergaopen: { upper: 'Verde superior', lower: 'Verde inferior' },
       wtarg: { upper: 'Azul superior', lower: 'Azul inferior' },
@@ -69,6 +72,9 @@
     photoHelp: 'Drag the photo to position it. Use the zoom to get closer.',
     photoError: 'Could not open this photo. Try a JPG or PNG.',
     resultHelp: 'Tap the bottom row to choose sponsors. Press and hold the image to save it.',
+    roadTitle: 'Road to the Final',
+    roadHelp: 'Tap the top right to choose sponsors. Press and hold the image to save it.',
+    roadBye: 'Bye', roadQualifier: 'Qualifier',
     drawTitle: 'Draws', round: 'Round', discipline: 'Event', doubles: 'Doubles',
     drawRounds: { R32: 'Round of 32', R16: 'Round of 16', QF: 'Quarterfinals', SF: 'Semifinals' },
     fullDraw: 'Full draw', slides: ['Cover', 'Top half', 'Bottom half'],
@@ -104,7 +110,7 @@
     editHelp: 'Tap a name or the day to edit. Press and hold the image to save it.',
     sponsors: 'Sponsors', reset: 'Reset', apply: 'Apply', all: 'All', none: 'None',
     sponsorRows: {
-      result: 'Sponsors',
+      result: 'Sponsors', road: 'Top sponsors',
       top: 'Top black · Row 1', header: 'Top black · Row 2',
       pergaopen: { upper: 'Upper green', lower: 'Lower green' },
       wtarg: { upper: 'Upper blue', lower: 'Lower blue' },
@@ -277,14 +283,18 @@ function setImageReset(button, card, change) {
 
 function showCoverRows(frame, card, selection, openSponsors) {
   frame.querySelectorAll('.cover-row').forEach(button => button.remove())
-  if (card.layout !== 'cover' && card.layout !== 'result') return
-  const rows = card.layout === 'result' ? resultFooter : coverRows
+  const rows = { result: resultFooter, road: roadHeader, cover: coverRows }[card.layout]
+  if (!rows) return
   for (const [key, [center, height]] of Object.entries(rows)) {
     if (card.layout === 'cover' && !selection[key].length) continue
     const button = element('button', 'cover-row')
     button.type = 'button'
     button.dataset.row = key
-    button.title = key === 'result' ? copy[lang].sponsors : copy[lang].sponsors + ' · ' + sponsorRowLabel(key)
+    if (key === 'road' && !selection.road.length && !frame.closest('dialog')) {
+      button.textContent = '+ ' + copy[lang].sponsors
+    }
+    button.title = key === 'result' || key === 'road'
+      ? copy[lang].sponsors : copy[lang].sponsors + ' · ' + sponsorRowLabel(key)
     button.setAttribute('aria-label', button.title)
     button.setAttribute('aria-haspopup', 'dialog')
     button.style.top = (center - height / 2) / 1350 * 100 + '%'
@@ -307,7 +317,7 @@ function showPreview(image, file, card, selection, change, openSponsors) {
   sponsors.hidden = card.layout === 'court'
   sponsors.textContent = copy[lang].sponsors
   sponsors.onclick = () => openSponsors()
-  const help = { court: 'editHelp', cover: 'coverHelp', result: 'resultHelp' }[card.layout] || 'drawHelp'
+  const help = { court: 'editHelp', cover: 'coverHelp', result: 'resultHelp', road: 'roadHelp' }[card.layout] || 'drawHelp'
   byId('save-help').textContent = copy[lang][help]
   byId('close-preview').setAttribute('aria-label', copy[lang].close)
   if (!preview.open) preview.showModal()
@@ -496,8 +506,8 @@ function renderCard(card) {
     cardUrls.add(url)
     image.src = url
     preview.disabled = false
-    if (card.layout === 'result' && !frame.querySelector('.result-file')) {
-      addResultPhotoPicker(frame, actions, card, async () => {
+    if (card.photo && !frame.querySelector('.result-file')) {
+      addPhotoPicker(frame, actions, card, async () => {
         section.inert = true
         try {
           display(await refreshImage())
@@ -649,6 +659,7 @@ function drawCards() {
 }
 
 const results = createResultSelector(venue, params.get('match'), updateSelection)
+const roads = createRoadSelector(venue, draws, params.get('player'), updateSelection)
 const renderPractice = createPractice(venue, draws, iso(latestSheet || defaultPracticeDay))
 
 function renderCards(cards, emptyMessage) {
@@ -664,7 +675,7 @@ function renderCards(cards, emptyMessage) {
   byId('court-choice').replaceChildren(...cards.map(card => new Option(card.title)))
   const deck = byId('courts')
   deck.classList.toggle('draws', isDraw)
-  deck.classList.toggle('result', type === 'result')
+  deck.classList.toggle('photo-card', type === 'result' || type === 'road')
   for (const url of cardUrls) URL.revokeObjectURL(url)
   cardUrls.clear()
   deck.replaceChildren(...cards.map(renderCard))
@@ -676,7 +687,10 @@ function render() {
   document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en-GB'
   brandPicker.setAttribute('aria-label', labels.brand)
   postType.setAttribute('aria-label', labels.postType)
-  byId('tournament-flag').src = 'assets/flags/' + venue.flag + '.png'
+  const roadOption = postType.querySelector('option[value="road"]')
+  roadOption.textContent = labels.roadTitle
+  roadOption.lang = lang
+  byId('tournament-flag').src = posterArt.flags[venue.flag] || 'assets/flags/' + venue.flag + '.png'
   byId('tournament').querySelector('span').textContent = venue.city + ' · ' + venue.grades
   byId('discipline').setAttribute('aria-label', labels.discipline)
   byId('discipline').lastElementChild.textContent = labels.doubles
@@ -730,10 +744,12 @@ function updateSelection() {
   const isDraw = type === 'draws'
   const isPractice = type === 'practice'
   const isResult = type === 'result'
+  const isRoad = type === 'road'
   postType.value = type
-  byId('official').hidden = isPractice || isResult
+  byId('official').hidden = isPractice || isResult || isRoad
   byId('result-choice').hidden = !isResult
-  byId('dates').hidden = isDraw || isResult
+  byId('road-choice').hidden = !isRoad
+  byId('dates').hidden = isDraw || isResult || isRoad
   byId('rounds').hidden = !isDraw
   byId('discipline').hidden = !isDraw
   if (!sheetFor(day) && latestSheet) day = latestSheet
@@ -759,6 +775,7 @@ function updateSelection() {
     order: { title: labels.title, empty: labels.missing, cards: orderCards, params: { date: iso(day) } },
     draws: { title: labels.drawTitle, empty: labels.noDraw, cards: drawCards, params: { round, discipline } },
     result: { title: labels.resultTitle, empty: labels.noMatches, cards: results.cards, params: { match: results.number } },
+    road: { title: labels.roadTitle, empty: labels.noDraw, cards: roads.cards, params: { player: roads.player } },
     practice: { title: 'Practice', cards: () => [], params: { date: iso(practiceDay) } },
   }
   const page = pages[type]
